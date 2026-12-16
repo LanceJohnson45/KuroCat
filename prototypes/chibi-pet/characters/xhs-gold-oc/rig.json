@@ -36,8 +36,9 @@
     "ry": 74
   },
   "desk": {
-    "keyboard": { "x": 38, "y": 252, "w": 184, "h": 54, "radius": 10, "depth": 7 },
-    "mouse": { "cx": 248, "cy": 278, "rx": 23, "ry": 21 },
+    "mousePlacement": "left",
+    "keyboard": { "x": 144, "y": 252, "w": 182, "h": 54, "radius": 10, "depth": 7 },
+    "mouse": { "cx": 112, "cy": 276, "rx": 23, "ry": 21 },
     "outline": "#3B537B",
     "caseTop": "#EEF5FF",
     "caseSide": "#B9CEE8",

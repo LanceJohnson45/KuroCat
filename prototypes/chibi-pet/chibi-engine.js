@@ -11,6 +11,7 @@
   const FORMAT_VERSION = 1;
 
   const DEFAULT_DESK = {
+    mousePlacement: 'left',
     outline: '#3A3E4A',
     caseTop: '#F4F2EC',
     caseSide: '#CCC7BA',
@@ -29,80 +30,85 @@
     shadow: 'rgba(22, 26, 36, 0.14)',
   };
 
-  // Mechanical keyboard layout (4 compact rows inside logical 360x320 space)
-  // Positioned cleanly in lower-left/center while mouse sits on lower-right.
+  // Mechanical keyboard layout (facing-viewer perspective matching KuroCat:
+  // mouse on viewer's left, keyboard to the right of the mouse).
   const DEFAULT_KB_GEOM = {
-    x: 42,
-    y: 238,
-    w: 192,
-    h: 58,
+    x: 144,
+    y: 252,
+    w: 182,
+    h: 54,
     radius: 10,
     depth: 7,
   };
 
   const DEFAULT_MOUSE_GEOM = {
-    cx: 266,
-    cy: 263,
-    rx: 25,
-    ry: 24,
+    cx: 112,
+    cy: 276,
+    rx: 23,
+    ry: 21,
   };
 
+  // Facing-viewer 180-deg rotated keyboard layout (matching KuroCat):
+  // - Row 0 (TOP, closest to character's belly/hands): Spacebar row
+  // - Row 3 (BOTTOM, closest to viewer): ESC / Number row
+  // - Viewer-LEFT half (hand: 'left')  = character's anatomical right hand (Enter/Backspace/Y-P/H-L/N-M)
+  // - Viewer-RIGHT half (hand: 'right') = character's anatomical left hand  (ESC/Tab/Q-T/A-G/Z-B/Space)
   const KEY_ROWS = [
-    // Row 0 (number / esc row)
+    // Row 0 (TOP — Spacebar row closest to character)
     [
-      { label: 'ESC', w: 1.15, hand: 'left', accent: true, codes: ['Escape', 'Backquote'] },
-      { label: '1', w: 1, hand: 'left', codes: ['Digit1'] },
-      { label: '2', w: 1, hand: 'left', codes: ['Digit2'] },
-      { label: '3', w: 1, hand: 'left', codes: ['Digit3'] },
-      { label: '4', w: 1, hand: 'left', codes: ['Digit4'] },
-      { label: '5', w: 1, hand: 'left', codes: ['Digit5'] },
-      { label: '6', w: 1, hand: 'right', codes: ['Digit6'] },
-      { label: '7', w: 1, hand: 'right', codes: ['Digit7'] },
-      { label: '8', w: 1, hand: 'right', codes: ['Digit8'] },
-      { label: '9', w: 1, hand: 'right', codes: ['Digit9'] },
-      { label: '0', w: 1, hand: 'right', codes: ['Digit0', 'Minus', 'Equal'] },
-      { label: '⌫', w: 1.45, hand: 'right', codes: ['Backspace', 'Delete'] },
+      { label: '⇧', w: 1.7, hand: 'left', codes: ['ShiftRight', 'ControlRight', 'AltRight', 'MetaRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] },
+      { label: 'M', w: 1, hand: 'left', codes: ['KeyM', 'Comma', 'Period', 'Slash'] },
+      { label: 'N', w: 1, hand: 'left', codes: ['KeyN'] },
+      { label: 'SPACE', w: 3.1, hand: 'right', accent: true, codes: ['Space', 'KeyB'] },
+      { label: 'V', w: 1, hand: 'right', codes: ['KeyV'] },
+      { label: 'C', w: 1, hand: 'right', codes: ['KeyC'] },
+      { label: 'X', w: 1, hand: 'right', codes: ['KeyX'] },
+      { label: 'Z', w: 1, hand: 'right', codes: ['KeyZ'] },
+      { label: '⇧', w: 1.8, hand: 'right', codes: ['ShiftLeft', 'ControlLeft', 'AltLeft', 'MetaLeft'] },
     ],
-    // Row 1 (QWERTY)
+    // Row 1 (ASDF / Enter)
     [
-      { label: 'TAB', w: 1.35, hand: 'left', codes: ['Tab'] },
-      { label: 'Q', w: 1, hand: 'left', codes: ['KeyQ'] },
-      { label: 'W', w: 1, hand: 'left', codes: ['KeyW'] },
-      { label: 'E', w: 1, hand: 'left', codes: ['KeyE'] },
-      { label: 'R', w: 1, hand: 'left', codes: ['KeyR'] },
-      { label: 'T', w: 1, hand: 'left', codes: ['KeyT'] },
-      { label: 'Y', w: 1, hand: 'right', codes: ['KeyY'] },
-      { label: 'U', w: 1, hand: 'right', codes: ['KeyU'] },
-      { label: 'I', w: 1, hand: 'right', codes: ['KeyI'] },
-      { label: 'O', w: 1, hand: 'right', codes: ['KeyO'] },
-      { label: 'P', w: 1, hand: 'right', codes: ['KeyP', 'BracketLeft', 'BracketRight', 'Backslash'] },
-      { label: '', w: 1.25, hand: 'right', codes: [] },
+      { label: '⏎', w: 2.05, hand: 'left', accent: true, codes: ['Enter'] },
+      { label: 'L', w: 1, hand: 'left', codes: ['KeyL', 'Semicolon', 'Quote'] },
+      { label: 'K', w: 1, hand: 'left', codes: ['KeyK'] },
+      { label: 'J', w: 1, hand: 'left', codes: ['KeyJ'] },
+      { label: 'H', w: 1, hand: 'left', codes: ['KeyH'] },
+      { label: 'G', w: 1, hand: 'right', codes: ['KeyG'] },
+      { label: 'F', w: 1, hand: 'right', codes: ['KeyF'] },
+      { label: 'D', w: 1, hand: 'right', codes: ['KeyD'] },
+      { label: 'S', w: 1, hand: 'right', codes: ['KeyS'] },
+      { label: 'A', w: 1, hand: 'right', codes: ['KeyA'] },
+      { label: 'CAPS', w: 1.55, hand: 'right', codes: ['CapsLock'] },
     ],
-    // Row 2 (ASDF)
+    // Row 2 (QWERTY)
     [
-      { label: 'CAPS', w: 1.55, hand: 'left', codes: ['CapsLock'] },
-      { label: 'A', w: 1, hand: 'left', codes: ['KeyA'] },
-      { label: 'S', w: 1, hand: 'left', codes: ['KeyS'] },
-      { label: 'D', w: 1, hand: 'left', codes: ['KeyD'] },
-      { label: 'F', w: 1, hand: 'left', codes: ['KeyF'] },
-      { label: 'G', w: 1, hand: 'left', codes: ['KeyG'] },
-      { label: 'H', w: 1, hand: 'right', codes: ['KeyH'] },
-      { label: 'J', w: 1, hand: 'right', codes: ['KeyJ'] },
-      { label: 'K', w: 1, hand: 'right', codes: ['KeyK'] },
-      { label: 'L', w: 1, hand: 'right', codes: ['KeyL', 'Semicolon', 'Quote'] },
-      { label: '⏎', w: 2.05, hand: 'right', accent: true, codes: ['Enter'] },
+      { label: '', w: 1.25, hand: 'left', codes: [] },
+      { label: 'P', w: 1, hand: 'left', codes: ['KeyP', 'BracketLeft', 'BracketRight', 'Backslash'] },
+      { label: 'O', w: 1, hand: 'left', codes: ['KeyO'] },
+      { label: 'I', w: 1, hand: 'left', codes: ['KeyI'] },
+      { label: 'U', w: 1, hand: 'left', codes: ['KeyU'] },
+      { label: 'Y', w: 1, hand: 'left', codes: ['KeyY'] },
+      { label: 'T', w: 1, hand: 'right', codes: ['KeyT'] },
+      { label: 'R', w: 1, hand: 'right', codes: ['KeyR'] },
+      { label: 'E', w: 1, hand: 'right', codes: ['KeyE'] },
+      { label: 'W', w: 1, hand: 'right', codes: ['KeyW'] },
+      { label: 'Q', w: 1, hand: 'right', codes: ['KeyQ'] },
+      { label: 'TAB', w: 1.35, hand: 'right', codes: ['Tab'] },
     ],
-    // Row 3 (ZXCV + Space)
+    // Row 3 (BOTTOM — ESC / Number row closest to viewer)
     [
-      { label: '⇧', w: 1.8, hand: 'left', codes: ['ShiftLeft', 'ControlLeft', 'AltLeft', 'MetaLeft'] },
-      { label: 'Z', w: 1, hand: 'left', codes: ['KeyZ'] },
-      { label: 'X', w: 1, hand: 'left', codes: ['KeyX'] },
-      { label: 'C', w: 1, hand: 'left', codes: ['KeyC'] },
-      { label: 'V', w: 1, hand: 'left', codes: ['KeyV'] },
-      { label: 'SPACE', w: 3.1, hand: 'left', accent: true, codes: ['Space', 'KeyB'] },
-      { label: 'N', w: 1, hand: 'right', codes: ['KeyN'] },
-      { label: 'M', w: 1, hand: 'right', codes: ['KeyM', 'Comma', 'Period', 'Slash'] },
-      { label: '⇧', w: 1.7, hand: 'right', codes: ['ShiftRight', 'ControlRight', 'AltRight', 'MetaRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] },
+      { label: '⌫', w: 1.45, hand: 'left', codes: ['Backspace', 'Delete'] },
+      { label: '0', w: 1, hand: 'left', codes: ['Digit0', 'Minus', 'Equal'] },
+      { label: '9', w: 1, hand: 'left', codes: ['Digit9'] },
+      { label: '8', w: 1, hand: 'left', codes: ['Digit8'] },
+      { label: '7', w: 1, hand: 'left', codes: ['Digit7'] },
+      { label: '6', w: 1, hand: 'left', codes: ['Digit6'] },
+      { label: '5', w: 1, hand: 'right', codes: ['Digit5'] },
+      { label: '4', w: 1, hand: 'right', codes: ['Digit4'] },
+      { label: '3', w: 1, hand: 'right', codes: ['Digit3'] },
+      { label: '2', w: 1, hand: 'right', codes: ['Digit2'] },
+      { label: '1', w: 1, hand: 'right', codes: ['Digit1'] },
+      { label: 'ESC', w: 1.15, hand: 'right', accent: true, codes: ['Escape', 'Backquote'] },
     ],
   ];
 
@@ -261,6 +267,7 @@
         hairSway: { v: 0, vel: 0 },
         leftArmDown: { v: 0, vel: 0 },
         rightArmDown: { v: 0, vel: 0 },
+        leftArmToKb: { v: 0, vel: 0 },
         rightArmToKb: { v: 0, vel: 0 },
         bodySquash: { v: 0, vel: 0 },
         mouseX: { v: 0, vel: 0 },
@@ -277,15 +284,16 @@
         eyeY: 0,
         mouseX: 0,
         mouseY: 0,
-        leftKeyX: 118,
-        leftKeyY: 256,
-        rightKeyX: 204,
-        rightKeyY: 256,
+        leftKeyX: 182,
+        leftKeyY: 274,
+        rightKeyX: 256,
+        rightKeyY: 274,
       };
 
       this.mousePressed = false;
       this.leftHoldUntil = 0;
       this.rightHoldUntil = 0;
+      this.leftKbUntil = 0;
       this.rightKbUntil = 0;
       this.activeKeyIndices = new Map(); // keyIdx -> expireTimeMs
       this.lastKeyLabel = '';
@@ -510,6 +518,7 @@
         this.targets.leftKeyX = key.cx;
         this.targets.leftKeyY = key.cy;
         this.leftHoldUntil = now + 135;
+        this.leftKbUntil = now + 420;
         this.springs.leftArmDown.vel += 14;
         this.springs.hairSway.vel -= 2.4;
         this.lastKeySide = 'left';
@@ -761,8 +770,17 @@
       }
 
       this.mousePressed = true;
-      this.springs.rightArmDown.vel += 10;
+      if (this._isMouseLeft()) {
+        this.springs.leftArmDown.vel += 10;
+      } else {
+        this.springs.rightArmDown.vel += 10;
+      }
       this.springs.bodySquash.vel += 2.2;
+    }
+
+    _isMouseLeft() {
+      const mp = this.desk.mousePlacement;
+      return mp !== 'right';
     }
 
     _handlePointerUp() {
@@ -831,13 +849,16 @@
       const targetSway = clamp(-this.springs.headYaw.vel * 0.14 + dizzyWobbleX * 0.85, -1, 1);
       stepSpring(this.springs.hairSway, targetSway, 55, 7.5, dt);
 
-      // Left & right arm slap targets
-      const targetLeftDown = now < this.leftHoldUntil ? 1 : 0;
-      const targetRightToKb = now < this.rightKbUntil ? 1 : 0;
-      const targetRightDown = (now < this.rightHoldUntil || this.mousePressed) ? 1 : 0;
+      // Left & right arm slap targets (generic for mousePlacement: "left" or "right")
+      const mouseOnLeft = this._isMouseLeft();
+      const targetLeftToKb = mouseOnLeft ? (now < this.leftKbUntil ? 1 : 0) : 1;
+      const targetRightToKb = mouseOnLeft ? 1 : (now < this.rightKbUntil ? 1 : 0);
+      const targetLeftDown = (now < this.leftHoldUntil || (mouseOnLeft && this.mousePressed)) ? 1 : 0;
+      const targetRightDown = (now < this.rightHoldUntil || (!mouseOnLeft && this.mousePressed)) ? 1 : 0;
 
       stepSpring(this.springs.leftArmDown, targetLeftDown, 320, 22, dt);
       stepSpring(this.springs.rightArmDown, targetRightDown, 320, 22, dt);
+      stepSpring(this.springs.leftArmToKb, targetLeftToKb, 160, 18, dt);
       stepSpring(this.springs.rightArmToKb, targetRightToKb, 160, 18, dt);
 
       // Body squash & happy bounce settle back to 0
@@ -921,38 +942,68 @@
       // 4. Desk: Mechanical Keyboard & Rounded Mouse (generic vector props driven by rig.desk)
       this._drawDesk(ctx, now);
 
-      // 5. Left Arm (pivots cleanly around leftShoulder — shoulder stays glued to jacket!)
+      const mouseOnLeft = this._isMouseLeft();
+
+      // 5. Left Arm (viewer's LEFT arm — mouse arm when mousePlacement === 'left',
+      //    pivots strictly around leftShoulder to glide on mouse or reach viewer-left keyboard keys!)
       if (this.images.layers.leftArm) {
         const down = clamp(this.springs.leftArmDown.v, -0.2, 1.25);
-        const keyOffset = clamp((this.targets.leftKeyX - 118) / 52, -0.65, 0.85) * clamp(down, 0, 1);
-        const slapRot = -keyOffset * 0.28 - down * 0.06;
-        const slapY = down * 7.5;
+        let armRot;
+        let armDy;
+
+        if (mouseOnLeft) {
+          const toKb = clamp(this.springs.leftArmToKb.v, 0, 1);
+          // Smooth mouse glide & gentle press dip over upper palm back of mouse
+          const mouseRot = -this.springs.mouseX.v * 0.11 - (this.mousePressed ? 0.05 : 0);
+          const mouseDy = this.springs.mouseY.v * 3.4 + (this.mousePressed ? 4.2 : 0);
+
+          // Swing counter-clockwise around leftShoulder onto viewer-left keyboard half
+          const kbLeftSpan = Math.max(40, this.kbGeom.w * 0.48);
+          const kbTargetNorm = clamp((this.targets.leftKeyX - this.kbGeom.x) / kbLeftSpan, 0.15, 0.95);
+          const kbRot = -(0.34 + kbTargetNorm * 0.34);
+          const kbDy = 1.5 + down * 6.2;
+
+          armRot = lerp(mouseRot, kbRot, toKb);
+          armDy = lerp(mouseDy, kbDy, toKb);
+        } else {
+          const kbCenterL = this.kbGeom.x + this.kbGeom.w * 0.32;
+          const keyOffset = clamp((this.targets.leftKeyX - kbCenterL) / 52, -0.65, 0.85) * clamp(down, 0, 1);
+          armRot = -keyOffset * 0.28 - down * 0.06;
+          armDy = down * 7.5;
+        }
 
         ctx.save();
-        ctx.translate(anchors.leftShoulder.x, anchors.leftShoulder.y + breathY - happyHop * 0.4 + slapY * 0.35);
-        ctx.rotate(slapRot);
+        ctx.translate(anchors.leftShoulder.x, anchors.leftShoulder.y + breathY - happyHop * 0.4 + armDy * 0.3);
+        ctx.rotate(armRot);
         ctx.translate(-anchors.leftShoulder.x, -anchors.leftShoulder.y);
-        ctx.drawImage(this.images.layers.leftArm, 0, slapY * 0.65, W, H);
+        ctx.drawImage(this.images.layers.leftArm, 0, armDy * 0.7, W, H);
         ctx.restore();
       }
 
-      // 6. Right Arm (pivots strictly around rightShoulder — tracks mouse or swings smoothly onto right keyboard!)
+      // 6. Right Arm (viewer's RIGHT arm — primary keyboard arm when mousePlacement === 'left',
+      //    pivots strictly around rightShoulder to slap keyboard keys!)
       if (this.images.layers.rightArm) {
-        const toKb = clamp(this.springs.rightArmToKb.v, 0, 1);
         const down = clamp(this.springs.rightArmDown.v, -0.2, 1.25);
+        let armRot;
+        let armDy;
 
-        // Mouse glide angle & tiny press dip around shoulder pivot
-        const mouseRot = -this.springs.mouseX.v * 0.10 + (this.mousePressed ? 0.05 : 0);
-        const mouseDy = this.springs.mouseY.v * 3.5 + (this.mousePressed ? 4.5 : 0);
+        if (mouseOnLeft) {
+          const kbCenterR = this.kbGeom.x + this.kbGeom.w * 0.62;
+          const keyOffset = clamp((this.targets.rightKeyX - kbCenterR) / 56, -0.75, 0.75) * clamp(down, 0, 1);
+          armRot = -keyOffset * 0.26 + down * 0.05;
+          armDy = down * 6.8;
+        } else {
+          const toKb = clamp(this.springs.rightArmToKb.v, 0, 1);
+          const mouseRot = -this.springs.mouseX.v * 0.10 + (this.mousePressed ? 0.05 : 0);
+          const mouseDy = this.springs.mouseY.v * 3.5 + (this.mousePressed ? 4.5 : 0);
 
-        // Keyboard swing angle: clockwise rotation swings hand (251,244) cleanly onto right keys (~212..232,256)
-        // while keeping the shoulder joint 100% anchored at rightShoulder (215,198)!
-        const kbTargetNorm = clamp((236 - this.targets.rightKeyX) / 56, 0.15, 0.95);
-        const kbRot = 0.26 + kbTargetNorm * 0.34;
-        const kbDy = 2.0 + down * 6.5;
+          const kbTargetNorm = clamp((236 - this.targets.rightKeyX) / 56, 0.15, 0.95);
+          const kbRot = 0.26 + kbTargetNorm * 0.34;
+          const kbDy = 2.0 + down * 6.5;
 
-        const armRot = lerp(mouseRot, kbRot, toKb);
-        const armDy = lerp(mouseDy, kbDy, toKb);
+          armRot = lerp(mouseRot, kbRot, toKb);
+          armDy = lerp(mouseDy, kbDy, toKb);
+        }
 
         ctx.save();
         ctx.translate(anchors.rightShoulder.x, anchors.rightShoulder.y + breathY - happyHop * 0.4 + armDy * 0.3);
@@ -1114,7 +1165,9 @@
         ctx.fill();
       }
 
-      // Cute rounded desktop mouse on the right
+      // Cute rounded desktop mouse (facing-viewer 180-deg perspective matching KuroCat:
+      // smooth rounded palm back faces UPWARD under the wrist; left/right click buttons
+      // divider + scroll wheel point DOWNWARD toward the viewer!)
       ctx.save();
       ctx.translate(mx, my);
 
@@ -1134,28 +1187,34 @@
       ctx.fill();
       ctx.stroke();
 
-      // Left-click highlight lobe when mouse is pressed
+      // Primary-click highlight lobe pointing DOWNWARD (index finger side:
+      // viewer's right-lower lobe when mouse is under character's anatomical right hand on viewer's left!)
       if (this.mousePressed) {
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(0, 0, mg.rx - 1, mg.ry - 3, 0, 0, Math.PI * 2);
         ctx.clip();
         ctx.fillStyle = d.mouseClick;
-        ctx.fillRect(-mg.rx, -mg.ry, mg.rx, mg.ry - 1);
+        if (this._isMouseLeft()) {
+          ctx.fillRect(0, 1, mg.rx, mg.ry);
+        } else {
+          ctx.fillRect(-mg.rx, 1, mg.rx, mg.ry);
+        }
         ctx.restore();
       }
 
-      // Button divider line & scroll wheel
+      // Facing-viewer button divider (smooth palm back on top y < 2, click buttons below y > 2!)
       ctx.beginPath();
-      ctx.moveTo(-mg.rx + 2, -2);
-      ctx.lineTo(mg.rx - 2, -2);
-      ctx.moveTo(0, -mg.ry + 3);
-      ctx.lineTo(0, -2);
+      ctx.moveTo(-mg.rx + 2, 2);
+      ctx.lineTo(mg.rx - 2, 2);
+      ctx.moveTo(0, 2);
+      ctx.lineTo(0, mg.ry - 3);
       ctx.strokeStyle = d.outline;
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      roundedRectPath(ctx, -2.6, -12, 5.2, 8.0, 2.5);
+      // Scroll wheel pointing DOWNWARD toward the viewer
+      roundedRectPath(ctx, -2.6, 4.5, 5.2, 8.0, 2.5);
       ctx.fillStyle = this.mousePressed ? d.accentTop : d.mouseWheel;
       ctx.fill();
       ctx.strokeStyle = d.outline;
