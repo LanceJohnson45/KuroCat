@@ -116,13 +116,14 @@
   function buildKeycapLayout(kb) {
     const keys = [];
     const codeToIdx = new Map();
-    const padX = 7;
-    const padY = 6;
-    const gapX = 2.4;
-    const gapY = 2.6;
+    const padX = 6;
+    const padY = 5;
+    const gapX = 2.0;
+    const gapY = 2.2;
     const innerW = kb.w - padX * 2;
     const innerH = kb.h - padY * 2 - 2;
     const rowH = (innerH - gapY * (KEY_ROWS.length - 1)) / KEY_ROWS.length;
+    const kbCenterX = kb.x + kb.w * 0.5;
 
     KEY_ROWS.forEach((row, rowIdx) => {
       const totalUnits = row.reduce((sum, k) => sum + k.w, 0);
@@ -133,17 +134,23 @@
       row.forEach((k) => {
         const w = k.w * unitW;
         const idx = keys.length;
+        const cx = cursorX + w * 0.5;
+        const cy = y + rowH * 0.5;
+        const isSpace = k.codes.indexOf('Space') !== -1;
+        // Route each keycap cleanly by actual canvas X position; Space routes to viewer-right arm
+        const hand = isSpace ? 'right' : (cx < kbCenterX ? 'left' : 'right');
         keys.push({
           idx,
           x: cursorX,
           y,
           w,
           h: rowH,
-          cx: cursorX + w * 0.5,
-          cy: y + rowH * 0.5,
-          hand: k.hand,
+          cx,
+          cy,
+          hand,
           accent: Boolean(k.accent),
           label: k.label,
+          codes: k.codes,
         });
         k.codes.forEach((c) => codeToIdx.set(c, idx));
         cursorX += w + gapX;
@@ -158,6 +165,73 @@
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
+  }
+
+  function expApproach(current, target, tauSec, dt) {
+    if (tauSec <= 1e-4) return target;
+    const alpha = 1 - Math.exp(-dt / tauSec);
+    return current + (target - current) * alpha;
+  }
+
+  /**
+   * Exact 2D Shoulder-to-Target arm reach solver.
+   * Maps the layer's resting hand tip onto (targetX, targetY + 2 * press01)
+   * using subtle shoulder follow, along-arm stretch with width preservation,
+   * and residual reach offset so the hand lands dead-center across the entire desk.
+   */
+  function solveArmTransform(shoulder, handTip, targetX, targetY, press01 = 0, shoulderBobY = 0) {
+    const v0x = handTip.x - shoulder.x;
+    const v0y = handTip.y - shoulder.y;
+    const L0 = Math.max(1e-3, Math.hypot(v0x, v0y));
+    const a0 = Math.atan2(v0y, v0x);
+
+    const effTargetX = targetX;
+    const effTargetY = targetY + 2.0 * clamp(press01, 0, 1);
+
+    const baseSx = shoulder.x;
+    const baseSy = shoulder.y + shoulderBobY;
+
+    // Subtle natural shoulder follow so reaching far keys feels organic and stays attached to torso
+    const followX = clamp((effTargetX - baseSx) * 0.16, -10, 10);
+    const followY = clamp((effTargetY - baseSy) * 0.16, -4, 8);
+    const shiftSx = baseSx + followX;
+    const shiftSy = baseSy + followY;
+
+    const vx = effTargetX - shiftSx;
+    const vy = effTargetY - shiftSy;
+    const Lt = Math.hypot(vx, vy);
+    const at = Lt > 1e-4 ? Math.atan2(vy, vx) : a0;
+    const dAngle = at - a0;
+
+    // Along-arm stretch with perpendicular width preservation so puffy sleeves stay plump
+    const sLen = clamp(Lt / L0, 0.78, 1.48);
+    const sPerp = clamp(1 / Math.sqrt(sLen), 0.85, 1.12);
+
+    // Add any remaining offset as residual shift so hand tip lands exact on target
+    const rem = Lt - L0 * sLen;
+    const ux = Lt > 1e-4 ? vx / Lt : Math.cos(a0);
+    const uy = Lt > 1e-4 ? vy / Lt : Math.sin(a0);
+    const finalSx = shiftSx + rem * ux;
+    const finalSy = shiftSy + rem * uy;
+
+    const actualHandX = finalSx + L0 * sLen * ux;
+    const actualHandY = finalSy + L0 * sLen * uy;
+
+    return {
+      baseShoulderX: shoulder.x,
+      baseShoulderY: shoulder.y,
+      finalShoulderX: finalSx,
+      finalShoulderY: finalSy,
+      a0,
+      at,
+      dAngle,
+      sLen,
+      sPerp,
+      actualHandX,
+      actualHandY,
+      targetX: effTargetX,
+      targetY: effTargetY,
+    };
   }
 
   function sanitizeSlug(raw, fallback) {
@@ -285,9 +359,28 @@
         mouseX: 0,
         mouseY: 0,
         leftKeyX: 182,
-        leftKeyY: 274,
-        rightKeyX: 256,
-        rightKeyY: 274,
+        leftKeyY: 270,
+        rightKeyX: 235,
+        rightKeyY: 270,
+      };
+
+      // Smooth arm-reach state (fast ~45ms attack, ~160ms release, ~280ms mouse return)
+      this.handTips = {
+        left: { x: 122.9, y: 261.9 },
+        right: { x: 235.1, y: 263.2 },
+      };
+      this.armState = {
+        leftPress01: 0,
+        rightPress01: 0,
+        leftToKb: 0,
+        rightToKb: 0,
+        leftKbX: 182,
+        leftKbY: 270,
+        rightKbX: 235,
+        rightKbY: 270,
+        lastSolvedLeft: null,
+        lastSolvedRight: null,
+        lastMousePalm: { x: 107, y: 268 },
       };
 
       this.mousePressed = false;
@@ -299,6 +392,8 @@
       this.lastKeyLabel = '';
       this.lastKeyTime = 0;
       this.lastKeySide = 'left';
+      this.lastKeyX = 182;
+      this.lastKeyY = 270;
 
       // Expression state machine
       this.expressionLock = null; // null = live auto mode
@@ -360,6 +455,24 @@
       const builtLayout = buildKeycapLayout(this.kbGeom);
       this.keys = builtLayout.keys;
       this.codeToKeyIndex = builtLayout.codeToIdx;
+
+      // Resolve resting hand-tip anchors from rig.json with graceful fallback for v1 packs
+      const anc = rig.anchors || {};
+      const ls = anc.leftShoulder || { x: 152, y: 220 };
+      const rs = anc.rightShoulder || { x: 206, y: 220 };
+      this.handTips = {
+        left: anc.leftHandTip
+          ? { x: anc.leftHandTip.x, y: anc.leftHandTip.y }
+          : { x: ls.x - 29.2, y: ls.y + 42.4 },
+        right: anc.rightHandTip
+          ? { x: anc.rightHandTip.x, y: anc.rightHandTip.y }
+          : { x: rs.x + 29.6, y: rs.y + 43.7 },
+      };
+      this.armState.leftKbX = this.kbGeom.x + this.kbGeom.w * 0.28;
+      this.armState.leftKbY = this.kbGeom.y + this.kbGeom.h * 0.5;
+      this.armState.rightKbX = this.handTips.right.x;
+      this.armState.rightKbY = this.handTips.right.y;
+      this.armState.lastMousePalm = { x: this.mouseGeom.cx, y: this.mouseGeom.cy - 4 };
 
       // Preload all layers, expressions, and accessories in parallel
       const tasks = [];
@@ -512,30 +625,41 @@
         idx = Math.abs(String(code || 'A').charCodeAt(0)) % this.keys.length;
       }
       const key = this.keys[idx];
-      this.activeKeyIndices.set(idx, now + 150);
+      this.activeKeyIndices.set(idx, now + 170);
 
       if (key.hand === 'left') {
         this.targets.leftKeyX = key.cx;
         this.targets.leftKeyY = key.cy;
-        this.leftHoldUntil = now + 135;
-        this.leftKbUntil = now + 420;
+        // Snap keyboard aim directly to the new keycap if arm is already in flight or starting a fresh press
+        if (this.armState.leftToKb < 0.25) {
+          this.armState.leftKbX = key.cx;
+          this.armState.leftKbY = key.cy;
+        }
+        this.leftHoldUntil = now + 150;
+        this.leftKbUntil = now + 280;
         this.springs.leftArmDown.vel += 14;
         this.springs.hairSway.vel -= 2.4;
         this.lastKeySide = 'left';
       } else {
         this.targets.rightKeyX = key.cx;
         this.targets.rightKeyY = key.cy;
-        this.rightHoldUntil = now + 135;
-        this.rightKbUntil = now + 420;
+        if (this.armState.rightToKb < 0.25) {
+          this.armState.rightKbX = key.cx;
+          this.armState.rightKbY = key.cy;
+        }
+        this.rightHoldUntil = now + 150;
+        this.rightKbUntil = now + 280;
         this.springs.rightArmDown.vel += 14;
         this.springs.hairSway.vel += 2.4;
         this.lastKeySide = 'right';
       }
 
-      // Lively micro-squash on body + subtle gaze flick toward keyboard
+      // Lively micro-squash on body + floating keycap bubble right over pressed key
       this.springs.bodySquash.vel += 4.6;
       this.lastKeyLabel = label || key.label || '';
       this.lastKeyTime = now;
+      this.lastKeyX = key.cx;
+      this.lastKeyY = key.cy;
     }
 
     triggerTypingDemo(durationMs = 2600) {
@@ -589,13 +713,33 @@
     }
 
     getFrameState() {
+      const activeKeys = [];
+      for (const idx of this.activeKeyIndices.keys()) {
+        const k = this.keys[idx];
+        if (k) {
+          activeKeys.push({
+            idx: k.idx,
+            label: k.label,
+            hand: k.hand,
+            cx: k.cx,
+            cy: k.cy,
+            codes: k.codes ? k.codes.slice() : [],
+          });
+        }
+      }
+      const sl = this.armState.lastSolvedLeft;
+      const sr = this.armState.lastSolvedRight;
       return Object.freeze({
         headYaw: this.springs.headYaw.v,
         headPitch: this.springs.headPitch.v,
         eyeX: this.springs.eyeX.v,
         eyeY: this.springs.eyeY.v,
-        leftArmDown: clamp(this.springs.leftArmDown.v, 0, 1),
-        rightArmDown: clamp(this.springs.rightArmDown.v, 0, 1),
+        leftArmDown: clamp(this.armState.leftPress01, 0, 1),
+        rightArmDown: clamp(this.armState.rightPress01, 0, 1),
+        leftHand: sl ? { x: sl.actualHandX, y: sl.actualHandY, targetX: sl.targetX, targetY: sl.targetY, sLen: sl.sLen } : null,
+        rightHand: sr ? { x: sr.actualHandX, y: sr.actualHandY, targetX: sr.targetX, targetY: sr.targetY, sLen: sr.sLen } : null,
+        mousePalmRest: { ...this.armState.lastMousePalm },
+        activeKeys,
         mouseX: this.springs.mouseX.v,
         mouseY: this.springs.mouseY.v,
         mousePressed: this.mousePressed,
@@ -849,15 +993,51 @@
       const targetSway = clamp(-this.springs.headYaw.vel * 0.14 + dizzyWobbleX * 0.85, -1, 1);
       stepSpring(this.springs.hairSway, targetSway, 55, 7.5, dt);
 
-      // Left & right arm slap targets (generic for mousePlacement: "left" or "right")
+      // Left & right arm reach & press envelope (generic for mousePlacement: "left" or "right")
       const mouseOnLeft = this._isMouseLeft();
-      const targetLeftToKb = mouseOnLeft ? (now < this.leftKbUntil ? 1 : 0) : 1;
-      const targetRightToKb = mouseOnLeft ? 1 : (now < this.rightKbUntil ? 1 : 0);
-      const targetLeftDown = (now < this.leftHoldUntil || (mouseOnLeft && this.mousePressed)) ? 1 : 0;
-      const targetRightDown = (now < this.rightHoldUntil || (!mouseOnLeft && this.mousePressed)) ? 1 : 0;
+      const leftHoldingKey = now < this.leftHoldUntil;
+      const rightHoldingKey = now < this.rightHoldUntil;
+      const targetLeftToKb = mouseOnLeft ? (now < this.leftKbUntil ? 1 : 0) : (now < this.leftKbUntil ? 1 : 0);
+      const targetRightToKb = mouseOnLeft ? (now < this.rightKbUntil ? 1 : 0) : (now < this.rightKbUntil ? 1 : 0);
+      const targetLeftPress = (leftHoldingKey || (mouseOnLeft && this.mousePressed && !targetLeftToKb)) ? 1 : 0;
+      const targetRightPress = (rightHoldingKey || (!mouseOnLeft && this.mousePressed && !targetRightToKb)) ? 1 : 0;
 
-      stepSpring(this.springs.leftArmDown, targetLeftDown, 320, 22, dt);
-      stepSpring(this.springs.rightArmDown, targetRightDown, 320, 22, dt);
+      // Fast ~45ms attack (tau=0.014s), smooth ~160ms release (tau=0.055s)
+      this.armState.leftPress01 = expApproach(
+        this.armState.leftPress01,
+        targetLeftPress,
+        targetLeftPress > this.armState.leftPress01 ? 0.014 : 0.055,
+        dt
+      );
+      this.armState.rightPress01 = expApproach(
+        this.armState.rightPress01,
+        targetRightPress,
+        targetRightPress > this.armState.rightPress01 ? 0.014 : 0.055,
+        dt
+      );
+
+      // Fast reach onto keyboard (~42ms attack) and smooth glide back to rest/mouse (~280ms return)
+      this.armState.leftToKb = expApproach(
+        this.armState.leftToKb,
+        targetLeftToKb,
+        targetLeftToKb > this.armState.leftToKb ? 0.013 : 0.085,
+        dt
+      );
+      this.armState.rightToKb = expApproach(
+        this.armState.rightToKb,
+        targetRightToKb,
+        targetRightToKb > this.armState.rightToKb ? 0.013 : 0.075,
+        dt
+      );
+
+      // Fast keycap-to-keycap tracking (~40ms) so rapid consecutive keys hit dead-center
+      this.armState.leftKbX = expApproach(this.armState.leftKbX, this.targets.leftKeyX, 0.013, dt);
+      this.armState.leftKbY = expApproach(this.armState.leftKbY, this.targets.leftKeyY, 0.013, dt);
+      this.armState.rightKbX = expApproach(this.armState.rightKbX, this.targets.rightKeyX, 0.013, dt);
+      this.armState.rightKbY = expApproach(this.armState.rightKbY, this.targets.rightKeyY, 0.013, dt);
+
+      stepSpring(this.springs.leftArmDown, targetLeftPress, 320, 22, dt);
+      stepSpring(this.springs.rightArmDown, targetRightPress, 320, 22, dt);
       stepSpring(this.springs.leftArmToKb, targetLeftToKb, 160, 18, dt);
       stepSpring(this.springs.rightArmToKb, targetRightToKb, 160, 18, dt);
 
@@ -942,75 +1122,72 @@
       // 4. Desk: Mechanical Keyboard & Rounded Mouse (generic vector props driven by rig.desk)
       this._drawDesk(ctx, now);
 
+      // 5 & 6. Exact 2D Reach-Solved Arms drawn cleanly ON TOP of the desk
       const mouseOnLeft = this._isMouseLeft();
+      const shoulderBobY = breathY - happyHop * 0.4;
+      const mx = this.mouseGeom.cx + this.springs.mouseX.v * 7.5;
+      const my = this.mouseGeom.cy + this.springs.mouseY.v * 4.5;
+      const mousePalmX = mx;
+      const mousePalmY = my - 4;
+      this.armState.lastMousePalm = { x: mousePalmX, y: mousePalmY };
 
-      // 5. Left Arm (viewer's LEFT arm — mouse arm when mousePlacement === 'left',
-      //    pivots strictly around leftShoulder to glide on mouse or reach viewer-left keyboard keys!)
-      if (this.images.layers.leftArm) {
-        const down = clamp(this.springs.leftArmDown.v, -0.2, 1.25);
-        let armRot;
-        let armDy;
-
-        if (mouseOnLeft) {
-          const toKb = clamp(this.springs.leftArmToKb.v, 0, 1);
-          // Smooth mouse glide & gentle press dip over upper palm back of mouse
-          const mouseRot = -this.springs.mouseX.v * 0.11 - (this.mousePressed ? 0.05 : 0);
-          const mouseDy = this.springs.mouseY.v * 3.4 + (this.mousePressed ? 4.2 : 0);
-
-          // Swing counter-clockwise around leftShoulder onto viewer-left keyboard half
-          const kbLeftSpan = Math.max(40, this.kbGeom.w * 0.48);
-          const kbTargetNorm = clamp((this.targets.leftKeyX - this.kbGeom.x) / kbLeftSpan, 0.15, 0.95);
-          const kbRot = -(0.34 + kbTargetNorm * 0.34);
-          const kbDy = 1.5 + down * 6.2;
-
-          armRot = lerp(mouseRot, kbRot, toKb);
-          armDy = lerp(mouseDy, kbDy, toKb);
-        } else {
-          const kbCenterL = this.kbGeom.x + this.kbGeom.w * 0.32;
-          const keyOffset = clamp((this.targets.leftKeyX - kbCenterL) / 52, -0.65, 0.85) * clamp(down, 0, 1);
-          armRot = -keyOffset * 0.28 - down * 0.06;
-          armDy = down * 7.5;
-        }
-
+      // Helper to render one arm with exact 2D shoulder-to-target transform
+      const drawSolvedArm = (img, tx) => {
+        if (!img || !tx) return;
         ctx.save();
-        ctx.translate(anchors.leftShoulder.x, anchors.leftShoulder.y + breathY - happyHop * 0.4 + armDy * 0.3);
-        ctx.rotate(armRot);
-        ctx.translate(-anchors.leftShoulder.x, -anchors.leftShoulder.y);
-        ctx.drawImage(this.images.layers.leftArm, 0, armDy * 0.7, W, H);
+        ctx.translate(tx.finalShoulderX, tx.finalShoulderY);
+        ctx.rotate(tx.at);
+        ctx.scale(tx.sLen, tx.sPerp);
+        ctx.rotate(-tx.a0);
+        ctx.translate(-tx.baseShoulderX, -tx.baseShoulderY);
+        ctx.drawImage(img, 0, 0, W, H);
         ctx.restore();
-      }
+      };
 
-      // 6. Right Arm (viewer's RIGHT arm — primary keyboard arm when mousePlacement === 'left',
-      //    pivots strictly around rightShoulder to slap keyboard keys!)
-      if (this.images.layers.rightArm) {
-        const down = clamp(this.springs.rightArmDown.v, -0.2, 1.25);
-        let armRot;
-        let armDy;
+      // Solve viewer-LEFT arm target (mouse palm rest <-> viewer-left keyboard keycaps)
+      const leftToKb = clamp(this.armState.leftToKb, 0, 1);
+      const leftPress = clamp(this.armState.leftPress01, 0, 1);
+      const leftRestX = mouseOnLeft ? mousePalmX : this.handTips.left.x;
+      const leftRestY = mouseOnLeft ? mousePalmY : this.handTips.left.y;
+      const leftTargetX = lerp(leftRestX, this.armState.leftKbX, leftToKb);
+      // Slight gentle hover (-3.5px) when releasing above keyboard, snapping dead-center onto (keyX, keyY + 2) on press
+      const leftKbHoverY = this.armState.leftKbY - 3.5 * (1 - leftPress);
+      const leftTargetY = lerp(leftRestY, leftKbHoverY, leftToKb);
+      const solvedLeft = solveArmTransform(
+        anchors.leftShoulder,
+        this.handTips.left,
+        leftTargetX,
+        leftTargetY,
+        leftPress,
+        shoulderBobY
+      );
+      this.armState.lastSolvedLeft = solvedLeft;
 
-        if (mouseOnLeft) {
-          const kbCenterR = this.kbGeom.x + this.kbGeom.w * 0.62;
-          const keyOffset = clamp((this.targets.rightKeyX - kbCenterR) / 56, -0.75, 0.75) * clamp(down, 0, 1);
-          armRot = -keyOffset * 0.26 + down * 0.05;
-          armDy = down * 6.8;
-        } else {
-          const toKb = clamp(this.springs.rightArmToKb.v, 0, 1);
-          const mouseRot = -this.springs.mouseX.v * 0.10 + (this.mousePressed ? 0.05 : 0);
-          const mouseDy = this.springs.mouseY.v * 3.5 + (this.mousePressed ? 4.5 : 0);
+      // Solve viewer-RIGHT arm target (resting hand / mouse palm rest <-> viewer-right keyboard keycaps)
+      const rightToKb = clamp(this.armState.rightToKb, 0, 1);
+      const rightPress = clamp(this.armState.rightPress01, 0, 1);
+      const rightRestX = mouseOnLeft ? this.handTips.right.x : mousePalmX;
+      const rightRestY = mouseOnLeft ? this.handTips.right.y : mousePalmY;
+      const rightTargetX = lerp(rightRestX, this.armState.rightKbX, rightToKb);
+      const rightKbHoverY = this.armState.rightKbY - 3.5 * (1 - rightPress);
+      const rightTargetY = lerp(rightRestY, rightKbHoverY, rightToKb);
+      const solvedRight = solveArmTransform(
+        anchors.rightShoulder,
+        this.handTips.right,
+        rightTargetX,
+        rightTargetY,
+        rightPress,
+        shoulderBobY
+      );
+      this.armState.lastSolvedRight = solvedRight;
 
-          const kbTargetNorm = clamp((236 - this.targets.rightKeyX) / 56, 0.15, 0.95);
-          const kbRot = 0.26 + kbTargetNorm * 0.34;
-          const kbDy = 2.0 + down * 6.5;
-
-          armRot = lerp(mouseRot, kbRot, toKb);
-          armDy = lerp(mouseDy, kbDy, toKb);
-        }
-
-        ctx.save();
-        ctx.translate(anchors.rightShoulder.x, anchors.rightShoulder.y + breathY - happyHop * 0.4 + armDy * 0.3);
-        ctx.rotate(armRot);
-        ctx.translate(-anchors.rightShoulder.x, -anchors.rightShoulder.y);
-        ctx.drawImage(this.images.layers.rightArm, 0, armDy * 0.7, W, H);
-        ctx.restore();
+      // Draw active pressing arm on top if both arms are near keyboard center
+      if (this.lastKeySide === 'left' && leftPress > rightPress) {
+        drawSolvedArm(this.images.layers.rightArm, solvedRight);
+        drawSolvedArm(this.images.layers.leftArm, solvedLeft);
+      } else {
+        drawSolvedArm(this.images.layers.leftArm, solvedLeft);
+        drawSolvedArm(this.images.layers.rightArm, solvedRight);
       }
 
       // 7. Head Base (+0.40x parallax + tilt)
@@ -1095,11 +1272,15 @@
           ctx.translate(-t.anchors.neck.x, -(t.anchors.neck.y + 12));
           ctx.drawImage(img, 0, 0, t.W, t.H);
         } else {
+          // Lock aboveFrontHair accessories (e.g. flower crown) directly to the exact frontHair
+          // neck-pivoted tilt, parallax shift, hair sway, and breath bob so they never drift off!
+          const frontPf = typeof acc.parallaxFactor === 'number' ? acc.parallaxFactor : this.rig.parallax.frontHair;
+          const swayWeight = typeof acc.swayFactor === 'number' ? acc.swayFactor : 1.0;
           ctx.translate(
-            t.anchors.neck.x + t.shiftX * pf + t.hairSwayPx * (0.8 + sf * 0.5),
-            t.anchors.neck.y + t.shiftY * pf + t.headOffsetY
+            t.anchors.neck.x + t.shiftX * frontPf + t.hairSwayPx * swayWeight,
+            t.anchors.neck.y + t.shiftY * frontPf + t.headOffsetY
           );
-          ctx.rotate(t.tiltRad + this.springs.hairSway.v * 0.025 * sf * t.motionScale);
+          ctx.rotate(t.tiltRad + this.springs.hairSway.v * 0.022 * swayWeight * t.motionScale);
           ctx.translate(-t.anchors.neck.x, -t.anchors.neck.y);
           ctx.drawImage(img, 0, 0, t.W, t.H);
         }
@@ -1147,11 +1328,16 @@
         const pressed = this.activeKeyIndices.has(i);
         const dip = pressed ? 1.8 : 0;
 
-        // Subtle warm glow halo on pressed keycap
+        // Crisp warm + sky glow halo on pressed keycap so the lit key visibly radiates around the chibi hand
         if (pressed) {
           ctx.fillStyle = d.pressGlow;
-          roundedRectPath(ctx, k.x - 1.5, k.y - 1.5, k.w + 3, k.h + 3, 4);
+          roundedRectPath(ctx, k.x - 4.5, k.y - 4.5, k.w + 9, k.h + 9, 6);
           ctx.fill();
+          ctx.fillStyle = d.pressTop;
+          ctx.globalAlpha = 0.35;
+          roundedRectPath(ctx, k.x - 2.5, k.y - 2.5, k.w + 5, k.h + 5, 4.5);
+          ctx.fill();
+          ctx.globalAlpha = 1;
         }
 
         // Keycap skirt (3D bottom edge)
@@ -1260,8 +1446,9 @@
       const age = (now - this.lastKeyTime) / 680;
       if (age >= 1) return;
       const alpha = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-      const bx = this.lastKeySide === 'left' ? this.kbGeom.x + 36 : this.kbGeom.x + this.kbGeom.w - 22;
-      const by = this.kbGeom.y - 12 - age * 14;
+      const W = this.rig ? this.rig.canvas.width : 360;
+      const bx = clamp(this.lastKeyX, 24, W - 24);
+      const by = Math.min(this.kbGeom.y - 12, this.lastKeyY - 24) - age * 14;
       const text = this.lastKeyLabel;
 
       ctx.save();
