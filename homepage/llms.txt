@@ -17,12 +17,13 @@
 - [GitHub Releases](https://github.com/chanke17/KuroCat/releases): Automated GitHub Actions builds with SHA-256 checksums.
 - [Self-Hosted Direct Download Center](https://kurocat.cc/download/): High-speed direct downloads served from the official origin (`kurocat.cc/downloads/`) with verified SHA-256 hashes.
 - [Workshop Repository (`chanke17/KuroCat-Workshop`)](https://github.com/chanke17/KuroCat-Workshop): Community skin, accessory, and keyboard PR submissions.
-- [KuroCat MCP Server (`kurocat-mcp`)](https://github.com/chanke17/KuroCat/tree/main/mcp): Zero-dependency Model Context Protocol (MCP) server for AI assistants (Claude, Cursor, LobeChat) to design custom `.kurocat` skins, `.kurokb` keyboard themes, and install creations from the Community Plaza.
+- [KuroCat MCP Server (`kurocat-mcp`)](https://github.com/chanke17/KuroCat-Workshop/tree/main/mcp): Zero-dependency Model Context Protocol (MCP) server for AI assistants (Claude, Cursor, LobeChat) to design custom `.kurocat` v2 skins, `.kurokb` keyboard themes, and install creations from the Community Plaza.
 - [`.kurocat` Skin Format Specification](https://github.com/chanke17/KuroCat/blob/main/docs/skin-format.md): Open vector skin schema (v1/v2).
 
 ## Core Differentiators (Quick Reference)
-- **Zero-bloat native binaries (v1.8.2)**: ~1722 KB single `.exe` on Windows (Win 7–11), ~2073 KB Universal binary (Apple Silicon + Intel) on macOS 11+, ~413–587 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
+- **Zero-bloat native binaries (v1.8.x)**: ~1.7 MB single `.exe` on Windows (Win 7–11), ~2.1 MB Universal binary (Apple Silicon + Intel) on macOS 11+, ~420–600 KB `.deb`/`.tar.gz` on Linux x86_64 & ARM64 (glibc 2.28 for UOS 20 / Kylin V10).
+- **Drag-and-drop `.kuroplugin` ecosystem**: Drop `.kuroplugin` files directly onto the cat to install or upgrade (preserving user config); 7 official add-ons (`pomodoro-timer` with inline scroll/drawer time adjustment, `paw-cover-privacy`, `hover-transparent`, `typing-combo-fx`, `caps-lock-indicator`, `skin-swap-theater`, `app-focus-mood`) with zero overhead when disabled.
 - **Hardware-level full-state input**: macOS `IOHIDManager` + `CGEventTap`, Windows `Raw Input`, Linux `XInput2` + `evdev` — supports true NKRO typing, WASD holds in games, 3-key hind paw press, 4-key tail tap, and automatic 2.5D graphics tablet stylus mode.
 - **2.5D expressive physics**: Live2D-style spherical head tracking, hunting boba eyes, scruff-of-neck 2D inertia drag, cat-ball low-FPS sleep pacing, rounded mechanical keyboards, and customizable outer sticker outline color.
 - **Streaming ready**: Native OBS transparent window capture + `#00FF00` chroma green mode, automatic fullscreen hiding (auto-paused during OBS capture), ±180° snapped rotation, and full click-through.
-- **Strict privacy**: MIT open source, 100% free, zero telemetry, zero ads, zero keystroke logging or upload.
+- **Strict privacy & verified updates**: MIT open source, 100% free, zero telemetry, zero ads, zero keystroke logging or upload; in-app updates verify official GitHub Release API digests or `SHA256SUMS.txt` fallback before installing from `kurocat.cc` origin.

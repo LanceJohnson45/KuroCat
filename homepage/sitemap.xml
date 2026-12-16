@@ -6,7 +6,7 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/" />
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -15,7 +15,7 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/" />
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -24,7 +24,7 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/download/" />
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -33,13 +33,13 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://kurocat.cc/download/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kurocat.cc/en/download/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kurocat.cc/download/" />
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
     <loc>https://kurocat.cc/obs-guide/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
