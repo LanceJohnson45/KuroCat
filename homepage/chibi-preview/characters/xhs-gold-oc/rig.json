@@ -1,0 +1,102 @@
+{
+  "format": "kuro-chibi",
+  "formatVersion": 1,
+  "id": "xhs-gold-oc",
+  "name": "金色炸毛 OC",
+  "subtitle": "幼儿园水手服 · 额纹金瞳",
+  "canvas": {
+    "width": 360,
+    "height": 320
+  },
+  "artScale": 2,
+  "anchors": {
+    "neck": { "x": 179.1, "y": 204.4 },
+    "faceCenter": { "x": 180.0, "y": 166.7 },
+    "leftShoulder": { "x": 152.1, "y": 219.5 },
+    "rightShoulder": { "x": 205.5, "y": 219.5 }
+  },
+  "parallax": {
+    "maxHeadShiftX": 9.0,
+    "maxHeadShiftY": 5.0,
+    "maxHeadTiltDeg": 5.5,
+    "backHair": -0.45,
+    "headBase": 0.40,
+    "face": 1.00,
+    "pupils": { "x": 3.4, "y": 2.2 },
+    "frontHair": 1.25
+  },
+  "eyeSockets": [
+    { "cx": 150.7, "cy": 171.2, "rx": 13.6, "ry": 8.4, "rotDeg": 3 },
+    { "cx": 209.2, "cy": 171.4, "rx": 13.4, "ry": 8.2, "rotDeg": -3 }
+  ],
+  "petZone": {
+    "cx": 180,
+    "cy": 136,
+    "rx": 86,
+    "ry": 74
+  },
+  "desk": {
+    "mousePlacement": "left",
+    "keyboard": { "x": 144, "y": 252, "w": 182, "h": 54, "radius": 10, "depth": 7 },
+    "mouse": { "cx": 112, "cy": 276, "rx": 23, "ry": 21 },
+    "outline": "#3B537B",
+    "caseTop": "#EEF5FF",
+    "caseSide": "#B9CEE8",
+    "plate": "#D7E5F8",
+    "keyTop": "#FFFFFF",
+    "keySide": "#C9D8EE",
+    "accentTop": "#FFD44A",
+    "accentSide": "#D99A14",
+    "pressTop": "#8EC0F8",
+    "pressSide": "#5286CE",
+    "pressGlow": "rgba(255, 212, 74, 0.55)",
+    "mouseTop": "#FFFFFF",
+    "mouseSide": "#C4D6EE",
+    "mouseClick": "#FFD859",
+    "mouseWheel": "#6E9AD6",
+    "shadow": "rgba(42, 62, 96, 0.14)"
+  },
+  "layers": {
+    "backHair": "layers/back-hair.png",
+    "body": "layers/body.png",
+    "leftArm": "layers/left-arm.png",
+    "rightArm": "layers/right-arm.png",
+    "headBase": "layers/head-base.png",
+    "pupils": "layers/pupils.png",
+    "frontHair": "layers/front-hair.png"
+  },
+  "expressions": {
+    "normal": "layers/expr-normal.png",
+    "blink": "layers/expr-blink.png",
+    "dizzy": "layers/expr-dizzy.png",
+    "happy": "layers/expr-happy.png",
+    "shocked": "layers/expr-shocked.png"
+  },
+  "expressionLabels": {
+    "normal": "常态",
+    "blink": "眨眼",
+    "happy": "笑眼",
+    "dizzy": "蚊香眼",
+    "shocked": "震惊"
+  },
+  "accessories": [
+    {
+      "id": "wings",
+      "label": "天使羽翼",
+      "file": "layers/acc-wings.png",
+      "zSlot": "behindBackHair",
+      "parallaxFactor": -0.25,
+      "defaultEnabled": false,
+      "swayFactor": 0.65
+    },
+    {
+      "id": "crown",
+      "label": "樱花花环",
+      "file": "layers/acc-crown.png",
+      "zSlot": "aboveFrontHair",
+      "parallaxFactor": 1.28,
+      "defaultEnabled": false,
+      "swayFactor": 0.35
+    }
+  ]
+}
