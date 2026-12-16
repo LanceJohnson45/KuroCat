@@ -52,6 +52,7 @@
 
 | 优先级 | 状态 | 问题描述与明确要求 | 涉及端 | 备注 |
 |---|---|---|---|---|
+| **P1** | 🟡 待合并（PR #160） | **修复打字触发误晕（#157）与顶头切换猫咪失效（#151）**：① 修复打字连击星星特效期间误触发眩晕的问题，同时保留真实快速摇鼠触发眩晕；② 修复顶头切换猫咪功能失效的问题（`#151` 中「摸耳朵弹弹弹」愿望未实现，保留该 Issue 继续跟踪）。 | macOS / Windows / Linux | PR [#160](https://github.com/chanke17/KuroCat/pull/160)（待合并） |
 | **P2** | 🟢 已上线（GitHub Pages 与北京源站同步部署） | **官网首页顶部「Stop Asian Hate · 记住梁杰财（Jackie Liang）」飞机拖横幅公告与行动指南弹窗**：在 `scripts/homepage/` 模板、双语配置与 `homepage/site.css` / `site.js` 中新增顶部 38px（移动端 36px）矢量飞机牵引横幅循环条（支持悬停暂停高亮、`prefers-reduced-motion` 居中静止展示、当前会话收起且不遮挡导航栏与 Live Web Pet），点击后弹出庄重易读的事迹与「你可以做的事」可执行行动清单弹窗（标题栏内置「中文 / EN」即时切换，置顶 `asianlivesmatter.news` 实时追踪站、Change.org 联署、纽约州司法行为委员会投诉、官方 GoFundMe 筹款及防骗提醒，中英文 `/en/` 同步生成并已通过无头浏览器多端零报错验收）。 | 官网（中/英） | 已合并至 `main` 并原子部署至 `kurocat.cc` 北京源站 |
 | **P1** | 🟢 已发布（v1.8.0，待三端实机复测） | **桌面端插件市场适配（`.kuroplugin` v1 协议 + 三端运行时 + 极简入口）**：对齐 `KuroCat-Workshop` 插件市场 `.kuroplugin` v1 规范，在零新增外部重型依赖（不引入 WebView2 / webkit2gtk，保持 Debian 10 GCC 8、MinGW/MSVC 与 macOS Universal CI 一次编译通过）前提下三端同步落地：① 跨端解析、白名单权限治理与插件库：`shared/PluginSpec.hpp` + `shared/PluginLibrary.hpp`（Windows/Linux）与 `Sources/PluginSpec.swift` + `Sources/PluginManager.swift`（macOS），统一校验 `format="kuroplugin"`、`formatVersion=1`、权限白名单、静态安全检查（含远程 ES Module `import` 拦截与区分大小写的 JS API 匹配，不误杀正文 `Fetch`）、256 KB 入口上限与配置归一化，以 locale 无关格式持久化于 `<appDataDir>/plugins/` + `plugins-state.json`（并记录真实源文件名以可靠卸载手动拷入文件）；② 三端受控视觉姿态协议：`Sources/CatRenderer.swift`、`windows/src/CatRenderer.hpp`、`linux/src/CatRenderer.hpp` 与三端 `CatPhysics` 增量补齐统一 2 前臂双爪捂眼 / 害羞偷瞄（绝不出现 4 只手）、悬停半透淡出 `pluginOpacity`（独立 `hitTestPluginHoverZone` 严格区分猫身与键鼠区）与情绪反馈 `pluginMood`（未装插件时 100% 保持原版像素无变化）；③ macOS 完整沙箱 `WKWebView` 宿主机（`Sources/PluginHost.swift`）：系统自带 `WebKit`、非持久存储、严格 CSP、导航拦截与完整 `KuroPlugin` SDK v1.1 双向协议（含对齐的 `skinSwap` 字段、flipped 坐标系角落定位与 `pageZoom` 自适应、同名插件升级热重载、番茄钟正序圈次、模态弹窗让位、Toast 穿透与 `applicationWillTerminate` 销毁、60 FPS 动画驱动）+ 桌面专属 `appFocus` 事件，原生运行全部 7 款官方插件及第三方合规 HTML 插件；④ Windows / Linux 轻量原生插件运行时（`shared/PluginRuntime.hpp` + `windows/src/PluginOverlay.hpp` + `linux/src/PluginOverlay.hpp`）：原生加速全部 7 款官方插件，基于 `overlayVisualSignature()` 消除静态徽章空闲重绘、安全 UTF-8 截断、停用重置 `lastAppName_`、X11 `actualFormat == 32` 校验及 Linux 穿透模式保留番茄钟点击区；⑤ 三端三语（中/英/俄）极简「插件」右键/托盘子菜单、可滚动 flipped 插件管理列表、文件选择与拖拽导入 `.kuroplugin`、打开插件目录与跳转 `https://workshop.kurocat.cc/#plugins`；⑥ 新增 `tests/plugin-format/plugin_test.cpp`（含 `ru_RU.UTF-8` 逗号小数 locale 回归、ES `import`/大写 `Fetch`、空闲签名稳定性、UTF-8 截断与自定义文件名卸载回归）并接入 CI。 | macOS / Windows / Linux | PR [#139](https://github.com/chanke17/KuroCat/pull/139)；零插件时零 `WKWebView`/零叠加开销 |
 | **P1** | 🟢 已发布（v1.8.0，待三端实机复测） | **新版视觉升级 — Windows/Linux 键盘圆角与三端可选描边色**：① 将 Windows（`windows/src/CatRenderer.hpp`）与 Linux（`linux/src/CatRenderer.hpp`）`drawKeyboard` 此前使用的直角四边形路径（`addQuadPoly` / `drawQuadPath`）升级为与 macOS `roundedQuadPath` 半径比例一致的抗锯齿圆角四边形（`addRoundedQuadPath` / `drawRoundedQuadPath`：阴影 `6.0`、底座 `5.5`、面板与跑马灯裁剪 `5.0`、键帽裙边 `1.6`、键帽顶面 `1.2`），兼顾全部内置配色、`.kurokb` 自定义皮肤、倾斜/水平摆放与缩放；② 三端保留原有 `whiteOutline` 布尔开关（100% 向后兼容）并新增 `outlineColor` 配置键（严格校验 `#RRGGBB`，缺省或异常回退 `#FFFFFF`，共享头文件 `shared/OutlineColor.hpp` 与 Swift `OutlineColor`），全链路覆盖坐姿/打字/尾巴/耳朵/四肢/手柄/拎起拖拽/小豆泥外描边并保持经典黑猫坐姿内部腿缝白线独立；③ 三端「外观」设置行内极简集成 5 枚高频对比色点（`#FFFFFF`、`#1F2328`、`#6B4F3B`、`#9CA3AF`、`#E6A23C`）与原生自定义颜色选择器（macOS `NSColorWell`、Windows 按需加载 `comdlg32.dll` `ChooseColorW`、Linux `GtkColorButton`），支持中/英/俄三语文案并补齐 `tests/outline-color/outline_color_test.cpp` 与 `tests/skins/main.swift` 渲染像素回归。 | macOS / Windows / Linux | PR [#138](https://github.com/chanke17/KuroCat/pull/138)；待三端实机复测 |
@@ -103,6 +104,11 @@
 ---
 
 ## 三、历史版本更新与 Bug 修复全量记录
+
+### 未发布（待合并 · PR #160）
+
+- **修复打字触发误晕（#157，PR #160 待合并）**：修复打字连击星星期间误触发眩晕的问题，真实快速摇鼠仍可正常触发。
+- **修复顶头切换猫咪失效（#151，PR #160 待合并）**：仅修复顶头切换猫咪功能失效；`#151` 中「摸耳朵弹弹弹」愿望暂未实现，保留该 Issue。
 
 ### `v1.8.2`（2026-12-14）
 
