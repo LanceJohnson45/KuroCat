@@ -1,0 +1,244 @@
+/* macOS 股票面板（WKWebView 独立页）的 KuroCat 风格基底。
+   stocks.js 用的 KuroCat 菜单样式类（menu-card / toggle-row / seg-btn / …）在这里补成独立的深色卡片页，
+   不依赖 Tauri 版右键菜单的样式表。 */
+:root {
+  --bg: #14161a;
+  --card: #1e2127;
+  --card-2: #242830;
+  --line: rgba(255, 255, 255, 0.10);
+  --ink: #e8ebf1;
+  --muted: #9ca3af;
+  --accent: #c8f538;
+  --accent-ink: #14161a;
+  --danger: #f05d67;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body { padding: 10px 10px 16px; }
+#app { max-width: 560px; margin: 0 auto; }
+
+button, input, select, textarea { font-family: inherit; }
+button { color: inherit; }
+a { color: var(--accent); }
+
+/* ---------- 卡片 ---------- */
+.menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #f3f4f6; }
+.card-chip { flex: 0 0 auto; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); font-size: 10px; color: var(--muted); }
+.card-divider { height: 1px; margin: 1px 0; background: var(--line); }
+
+/* ---------- 开关行 ---------- */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 11.8px;
+  color: var(--ink);
+}
+.toggle-row:hover { background: rgba(255, 255, 255, 0.045); }
+.toggle-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toggle-track {
+  flex: 0 0 auto;
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #f3f4f6;
+}
+.toggle-row.is-on .toggle-track { background: #c8f538; }
+.toggle-row.is-on .toggle-thumb { transform: translateX(13px); background: #14161a; }
+
+/* ---------- 分段按钮 ---------- */
+.seg-control {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+}
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 25px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.active { background: var(--accent); color: var(--accent-ink); }
+.ths-seg { width: 100%; }
+
+/* ---------- 输入框 / 下拉框 ---------- */
+.nametag-input, .ths-input {
+  height: 27px;
+  min-width: 0;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f5f8;
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.nametag-input::placeholder, .ths-input::placeholder { color: rgba(206, 212, 224, 0.44); }
+.nametag-input:hover, .ths-input:hover { border-color: rgba(255, 255, 255, 0.24); }
+.nametag-input:focus, .ths-input:focus {
+  border-color: rgba(200, 245, 56, 0.85);
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 0 0 2px rgba(200, 245, 56, 0.16);
+}
+
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: 27px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+}
+.select-wrap:hover { border-color: rgba(255, 255, 255, 0.24); }
+.select-wrap > select.lang-select {
+  width: 100%;
+  height: 100%;
+  padding: 0 24px 0 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #f3f5f8;
+  font-size: 11.5px;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.select-wrap > select.lang-select option { background: #1e2127; color: #f3f5f8; }
+.select-chevron { position: absolute; right: 7px; pointer-events: none; opacity: 0.7; }
+
+/* ---------- 小按钮 / 主按钮 ---------- */
+.sub-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dce1ea;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.sub-action-btn:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.22); }
+.sub-action-btn:disabled { opacity: 0.45; cursor: default; }
+.fishing-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 29px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.6px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.12s ease;
+}
+.fishing-cta-btn:hover { filter: brightness(1.06); }
+.fishing-cta-btn:active { transform: translateY(1px); }
+
+/* ---------- 设置行 / 提示 ---------- */
+.setting-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.setting-label { flex: 0 0 62px; min-width: 0; font-size: 11px; color: var(--muted); }
+.setting-row > .nametag-input, .setting-row > .select-wrap { flex: 1 1 auto; width: auto; min-width: 0; }
+
+.wardrobe-status-msg {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dce1ea;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.wardrobe-status-msg[data-kind="ok"] { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.10); color: #86efac; }
+.wardrobe-status-msg[data-kind="err"] { border-color: rgba(240, 93, 103, 0.4); background: rgba(240, 93, 103, 0.10); color: #ff98a0; }
+.wardrobe-status-msg[data-kind="done"] { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.10); color: #86efac; }
+.wardrobe-status-msg[data-kind="waiting"] { border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.10); color: #fcd34d; }
+.wardrobe-status-msg[data-kind="error"] { border-color: rgba(240, 93, 103, 0.4); background: rgba(240, 93, 103, 0.10); color: #ff98a0; }
+
+/* ---------- 滑条（提醒页） ---------- */
+.scale-slider-wrap { display: flex; flex-direction: column; gap: 5px; }
+.scale-slider { width: 100%; accent-color: var(--accent); }
+.scale-ticks { display: flex; justify-content: space-between; font-size: 9.6px; color: var(--muted); }
+
+/* ---------- 补充：stocks.js 用到的几个没有单独在 stocks.css 里定义的类 ---------- */
+.ths-body { display: flex; flex-direction: column; gap: 5px; }
+.ths-editor { display: flex; flex-direction: column; gap: 5px; }
+.ths-total { font-size: 11px; font-weight: 600; color: #f3f4f6; }
+.ths-pf-code { flex: 0 0 auto; font-size: 10px; color: var(--muted); }
+.ths-add-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+::-webkit-scrollbar-track { background: transparent; }

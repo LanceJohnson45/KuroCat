@@ -48,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private weak var activeGamepad: GCController?
     private var gamepadPrompt: NSPanel?
     private var pluginHost: PluginHost?
+    private var stockBridge: StockBridgeServer?
+    private var stockEngine: StockEngineController?
+    private var stockPanel: StockPanelController?
     private var pluginManagerWindow: PluginManagerWindowController?
     private var lastPluginSkinId: String = ""
     private var lastPluginSkinName: String = ""
@@ -164,6 +167,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         host.syncWithManager()
 
+        // Local stock feature: loopback event bridge (bubbles/expressions) + headless Python engine + panel window.
+        let stockEngine = StockEngineController()
+        self.stockEngine = stockEngine
+        self.stockPanel = StockPanelController(engine: stockEngine)
+        let bridge = StockBridgeServer(port: StockEngineController.catPort)
+        bridge.onEvent = { [weak self] event in self?.handleStockEvent(event) }
+        bridge.onQuit = { [weak self] in self?.stockEngine?.stop() }
+        self.stockBridge = bridge
+        bridge.start()
+        stockEngine.start()
+        if ProcessInfo.processInfo.environment["KUROCAT_STOCKS_OPEN_PANEL"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.stockPanel?.show()
+            }
+        }
+
         // Wire dual-layer InputEngine -> CatPhysics
         let engine = InputEngine.shared
         engine.suppressStats = { [weak self] in
@@ -263,6 +282,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workspaceMusicObservers.removeAll()
         nowPlaying.stop()
         pluginHost?.teardownAll()
+        stockEngine?.stop()
+        stockBridge?.stop()
         // Quitting during launch because a newer copy is running: leave its stats alone.
         if isHandingOverToNewerCopy { return }
         renderTimer?.invalidate()
@@ -791,6 +812,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         view.updateHoverAndClickThrough()
         view.tickToast(dt: dt)
+        _ = view.tickStockBubbles(now: now)
 
         let lastDirectInput = max(input.lastKeyActivityTime, input.lastMouseClickTime)
         let mouseMoving = now - input.lastMouseMoveTime < 0.12
@@ -1022,6 +1044,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let pluginParent = NSMenuItem(title: tr("插件 🧩", "Plugins 🧩", "Плагины 🧩"), action: nil, keyEquivalent: "")
         pluginParent.submenu = pluginMenu
         menu.addItem(pluginParent)
+
+        // Stock feature (same Python engine + web panel as the Windows THS signal build)
+        let stockMenu = NSMenu()
+        let openStockItem = NSMenuItem(
+            title: tr("📈 打开股票面板…", "📈 Open Stock Panel…", "📈 Открыть панель акций…"),
+            action: #selector(openStockPanelAction), keyEquivalent: "")
+        openStockItem.target = self
+        stockMenu.addItem(openStockItem)
+        stockMenu.addItem(.separator())
+        let engineStatus = stockEngine?.status.title ?? tr("未启动", "Stopped", "Остановлен")
+        let stockStatusItem = NSMenuItem(title: tr("引擎：", "Engine: ", "Движок: ") + engineStatus,
+                                         action: nil, keyEquivalent: "")
+        stockStatusItem.isEnabled = false
+        stockMenu.addItem(stockStatusItem)
+        let restartStockItem = NSMenuItem(
+            title: tr("重新启动股票引擎", "Restart Stock Engine", "Перезапустить фондовый движок"),
+            action: #selector(restartStockEngine), keyEquivalent: "")
+        restartStockItem.target = self
+        stockMenu.addItem(restartStockItem)
+        let stopStockItem = NSMenuItem(
+            title: tr("停止股票引擎", "Stop Stock Engine", "Остановить фондовый движок"),
+            action: #selector(stopStockEngine), keyEquivalent: "")
+        stopStockItem.target = self
+        stockMenu.addItem(stopStockItem)
+        let openStockDataItem = NSMenuItem(
+            title: tr("打开股票数据目录", "Open Stock Data Folder", "Открыть папку данных акций"),
+            action: #selector(openStockDataFolder), keyEquivalent: "")
+        openStockDataItem.target = self
+        stockMenu.addItem(openStockDataItem)
+        let stockParent = NSMenuItem(title: tr("股票 📈", "Stocks 📈", "Акции 📈"), action: nil, keyEquivalent: "")
+        stockParent.submenu = stockMenu
+        menu.addItem(stockParent)
 
         let websiteItem = NSMenuItem(
             title: tr("🌐 软件官网 (kurocat.cc)", "🌐 Website (kurocat.cc)", "🌐 Сайт (kurocat.cc)"),
@@ -2002,6 +2056,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func quitApp() {
         NSApp.terminate(nil)
+    }
+
+    // MARK: - Stock feature actions
+
+    @objc private func openStockPanelAction() {
+        stockEngine?.startIfNeeded()
+        stockPanel?.show()
+    }
+
+    @objc private func restartStockEngine() {
+        stockEngine?.restart()
+    }
+
+    @objc private func stopStockEngine() {
+        stockEngine?.requestQuit()
+        stockEngine?.stop()
+    }
+
+    @objc private func openStockDataFolder() {
+        guard let dir = stockEngine?.dataDir else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(dir)
+    }
+
+    /// Handles one /agent/event payload from the local stock engine (bubble/status/action).
+    private func handleStockEvent(_ event: [String: Any]) {
+        let kind = (event["kind"] as? String) ?? "bubble"
+        if kind == "action" {
+            let action = (event["action"] as? String) ?? ""
+            overlayWindow.catView.physics.applyStockAction(action)
+            wakeToActive(immediateRedraw: true)
+            return
+        }
+        let session = (event["session"] as? String) ?? ""
+        let text = (event["text"] as? String) ?? ""
+        let source = (event["source"] as? String) ?? ""
+        var tone = ""
+        if kind == "status" {
+            tone = (event["status"] as? String) ?? ""
+        }
+        let ttl = (event["ttlMs"] as? NSNumber)?.doubleValue ?? 0
+        overlayWindow.catView.applyStockBubble(session: session, text: text, source: source,
+                                               tone: tone, ttlMs: ttl)
+        wakeToActive()
     }
 
     // MARK: - Auto Update Checker & In-App Self-Updater

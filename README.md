@@ -35,6 +35,13 @@
 
 ---
 
+> 📈 **This repository is the macOS “THS indicators & stocks” fork**: the cat menu gains a **Stocks 📈** submenu —
+> watchlist quotes, Tonghuashun-formula indicators, rule-based signals, paper trading and optional AI analysis,
+> with signal bubbles, expressions and system notifications. The engine and web panel come from
+> [`purocat_ths_signal`](https://github.com/LanceJohnson45/purocat_ths_signal); see **[STOCKS.md](STOCKS.md)** for the integration.
+
+---
+
 KuroCat is a black cat that sits on your desktop in front of a tiny keyboard and mouse. It mirrors **what your hands are doing in real time**: keys, combos, mouse movement, even inside full-screen games. It is a native app on every platform, so it stays small, light, and private. Streamers use it as a transparent OBS overlay; everyone else just likes the company.
 
 ## Why KuroCat

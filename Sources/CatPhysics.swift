@@ -973,6 +973,61 @@ final class CatPhysics {
     /// 0 = normal, 1 = focused, 2 = happy, 3 = excited
     var pluginMood: Int = 0
 
+    // MARK: - Stock signal reactions (driven by the local stock engine bridge)
+
+    private var stockMoodRemaining: CGFloat = 0
+    private var stockSleepRequested = false
+
+    /// Maps the pet action names used by the stock engine (happy / curious / think / boop / dizzy /
+    /// chin / angry / sleep / wake) onto the existing physics states.
+    func applyStockAction(_ action: String) {
+        switch action {
+        case "happy":
+            pluginMood = 2
+            stockMoodRemaining = 8.0
+            triggerPluginBounce()
+        case "curious", "think":
+            pluginMood = 1
+            stockMoodRemaining = 6.0
+            triggerPluginBounce()
+        case "boop":
+            pluginMood = 3
+            stockMoodRemaining = 4.0
+            headOffsetY.velocity -= 70
+            bodySquash.velocity += 1.8
+        case "dizzy":
+            pluginMood = 3
+            stockMoodRemaining = 6.0
+            dizzyTimer = 6.0
+            sleepiness = 0
+        case "chin":
+            pluginMood = 2
+            stockMoodRemaining = 7.0
+            triggerPluginBounce()
+        case "angry":
+            pluginMood = 1
+            stockMoodRemaining = 4.5
+            angerBurstTimer = 4.2
+            angerCooldown = 28.0
+        case "sleep":
+            stockSleepRequested = true
+            stockMoodRemaining = 0
+            pluginMood = 0
+            sleepiness = max(sleepiness, 0.95)
+        case "wake":
+            stockSleepRequested = false
+            stockMoodRemaining = 0
+            pluginMood = 0
+            dizzyTimer = 0
+            sleepiness = 0
+        case "":
+            pluginMood = 0
+            stockMoodRemaining = 0
+        default:
+            break
+        }
+    }
+
     func triggerPluginBounce() {
         headOffsetY.velocity -= 130
         bodySquash.velocity += 2.0
@@ -1102,6 +1157,7 @@ final class CatPhysics {
 
         // Wake up immediately
         sleepiness = 0
+        stockSleepRequested = false
 
         // Spawn floating keycap badge
         if CatSettings.shared.showKeyBadges {
@@ -1111,6 +1167,7 @@ final class CatPhysics {
 
     func triggerMouseClick(button: Int, isDown: Bool) {
         sleepiness = 0
+        stockSleepRequested = false
         if isDown {
             let now = CACurrentMediaTime()
             if CatSettings.shared.activeSkin.renderStyle == .douni || CatSettings.shared.activeSkin.renderStyle == .beagle {
@@ -1257,6 +1314,7 @@ final class CatPhysics {
         lastPetTime = now
         petCursorCanvasPos = canvasPoint
         sleepiness = 0
+        stockSleepRequested = false
 
         let energy = min(delta / 26.0, 0.35)
         if isHead {
@@ -1326,6 +1384,14 @@ final class CatPhysics {
 
     private func stepSingle(dt: CGFloat, now: CFTimeInterval, windowFrameInScreen: CGRect, scripted: ScriptedFrameInput?) {
         time += dt
+        if stockMoodRemaining > 0 {
+            stockMoodRemaining -= dt
+            if stockMoodRemaining <= 0 {
+                stockMoodRemaining = 0
+                if !stockSleepRequested { pluginMood = 0 }
+                pluginEarFold = 0
+            }
+        }
 
         let engine = InputEngine.shared
         let kpm = CGFloat(engine.currentKPM)
@@ -1398,7 +1464,9 @@ final class CatPhysics {
         } else {
             yawnAmount = max(0, yawnAmount - dt * 4.0)
         }
-        if activeKeys.isEmpty && idleSeconds > 45 {
+        if stockSleepRequested && activeKeys.isEmpty {
+            sleepiness += (1.0 - sleepiness) * dt * 2.2
+        } else if activeKeys.isEmpty && idleSeconds > 45 {
             let targetSleep = min(1.0, CGFloat((idleSeconds - 45) / 35.0))
             sleepiness += (targetSleep - sleepiness) * dt * 1.5
             if sleepiness > 0.8 {

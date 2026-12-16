@@ -1,0 +1,255 @@
+/* 信号助手「股票」页签的布局。
+   卡片、开关行、分段按钮、输入框、下拉框、按钮用的都是 KuroCat 菜单自己的样式类（menu-card、toggle-row、seg-btn、
+   nametag-input、lang-select、sub-action-btn、wardrobe-status-msg…），所以和另外三个页签长得一样；
+   这里只补它没有的排布，以及深色底上的红涨绿跌和四种分档的颜色。 */
+
+.ths { display: flex; flex-direction: column; gap: 5px; }
+.ths-view { display: flex; flex-direction: column; gap: 5px; }
+.ths-hide { display: none !important; }
+
+/* ---------- 顶栏：监控开关、状态、子页按钮、提示条 ---------- */
+.ths-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ths .ths-top > .toggle-row { flex: 0 1 auto; width: auto; min-width: 0; margin: 0 -4px 0 0; }
+.ths-status { min-width: 0; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: #9ca3af; }
+.ths .ths-note { flex-shrink: 0; white-space: pre-line; user-select: text; -webkit-user-select: text; }
+
+/* ---------- 一行：开关行（或名字）在左，小按钮在右 ---------- */
+.ths .ths-item { display: flex; align-items: center; gap: 4px; }
+.ths .ths-item > .toggle-row { flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
+.ths .toggle-row:not(.is-on) .toggle-label { color: #9ca3af; }      /* 关着的：名字淡一点 */
+.ths .toggle-row:disabled { opacity: 0.45; cursor: default; }
+.ths .toggle-row:disabled:hover { background: transparent; }
+.ths-item-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.8px; color: #e8ebf1; }
+.ths-btns { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 4px; flex: 0 0 auto; }
+.ths .ths-btns.ths-even { grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.ths-err { font-size: 10.3px; color: #ff98a0; white-space: nowrap; }
+.ths .ths-btns > .sub-action-btn { flex-shrink: 0; padding: 4px 7px; font-size: 10.8px; white-space: nowrap; }
+.ths .ths-danger { border-color: rgba(240, 93, 103, 0.45); background: rgba(240, 93, 103, 0.12); color: #ff98a0; }
+.ths .ths-danger:hover { background: rgba(240, 93, 103, 0.26); border-color: rgba(240, 93, 103, 0.7); color: #ffc2c6; }
+
+/* ---------- 输入 ---------- */
+.ths-inline { display: flex; align-items: center; gap: 5px; }
+.ths .ths-input { width: 100%; min-width: 0; padding: 0 9px; }
+.ths-inline > .ths-input { flex: 1 1 auto; }
+.ths-inline > .sub-action-btn { flex: 0 0 auto; }
+.ths .ths-select-wrap { flex: 1 1 auto; width: auto; max-width: none; }
+.ths .ths-days { flex: 1 1 auto; width: 100%; padding: 0 6px; text-align: center; color-scheme: dark; }
+.ths-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.ths .ths-step { width: 24px; padding: 0; font-size: 14px; line-height: 1; }
+.ths-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 5px; }
+.ths-area { display: block; width: 100%; min-height: 76px; max-height: 220px; margin: 0; padding: 6px 9px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #f3f5f8; font-family: Consolas, "Courier New", monospace; font-size: 11px; font-weight: 500; line-height: 1.5; outline: none; appearance: none; -webkit-appearance: none; resize: vertical; user-select: text; -webkit-user-select: text; transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease; }
+.ths-area::placeholder { color: rgba(206, 212, 224, 0.44); font-weight: 500; }
+.ths-area:hover { border-color: rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.085); }
+.ths-area:focus { border-color: rgba(200, 245, 56, 0.85); background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 0 2px rgba(200, 245, 56, 0.16); }
+
+.ths .fishing-cta-btn { height: 27px; font-size: 11.4px; }
+.ths .fishing-cta-btn[disabled] { opacity: 0.45; cursor: default; filter: none; transform: none; box-shadow: none; }
+.ths .ths-btns > .sub-action-btn { height: 27px; }
+.ths .ths-hint { white-space: pre-line; user-select: text; -webkit-user-select: text; }
+.ths .ths-trial { flex-shrink: 0; white-space: pre-line; user-select: text; -webkit-user-select: text; }
+
+.ths-tip { font-size: 10.3px; line-height: 1.45; color: #9ca3af; overflow-wrap: anywhere; }
+.ths-muted { font-size: 10.5px; line-height: 1.45; color: #9ca3af; overflow-wrap: anywhere; }
+
+/* ---------- 行情 ---------- */
+.ths-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ths-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #f3f4f6; }
+.ths-price { flex: 0 0 auto; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ths-chg { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: #cbd5e1; }
+.ths-time { flex: 0 0 auto; font-size: 10.3px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.ths-up { color: #ff6b6b; }
+.ths-down { color: #4ade80; }
+.ths-flat { color: #cbd5e1; }
+.ths-sig { font-size: 10.5px; line-height: 1.45; color: #9ca3af; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+
+/* 四种分档的颜色：红买绿卖，琥珀色是留意。规则的方向就是行情里的档，标签用的是同一套颜色。点一下能看到为什么 */
+.ths-state { flex: 0 0 auto; font-family: inherit; font-size: 10.2px; font-weight: 600; line-height: 1.5; padding: 0 6px; border-radius: 5px; border: 1px solid transparent; background: transparent; white-space: nowrap; cursor: pointer; transition: filter 0.12s ease; }
+.ths-state:hover { filter: brightness(1.25); }
+.ths-state-buy { color: #ff8f8f; background: rgba(255, 108, 108, 0.13); border-color: rgba(255, 108, 108, 0.32); }
+.ths-state-ready { color: #fcd34d; background: rgba(251, 191, 36, 0.11); border-color: rgba(251, 191, 36, 0.32); }
+.ths-state-reduce { color: #86efac; background: rgba(74, 222, 128, 0.11); border-color: rgba(74, 222, 128, 0.32); }
+.ths-state-watch { color: #b7bfcc; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+.ths-state:disabled { cursor: default; }
+.ths-state:disabled:hover { filter: none; }
+
+/* ---------- 自选 ---------- */
+.ths-picks { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* ---------- 规则编辑里的条件 ---------- */
+.ths-conds { display: flex; flex-direction: column; gap: 3px; }
+.ths-cond { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); font-size: 11.2px; color: #dce1ea; }
+.ths-cond > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ths-cond > button { flex: 0 0 auto; width: 18px; height: 18px; padding: 0; border: none; border-radius: 5px; background: transparent; color: #9ca3af; font-family: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.ths-cond > button:hover { background: rgba(240, 93, 103, 0.18); color: #ffc2c6; }
+
+/* ---------- 「总信号」：下拉框占满一行，右边是带 ↻ 的刷新按钮（和别的按钮一样高）；
+   下面一句现在怎么做，最后一句风险提示，上面加一条细细的分隔线 ---------- */
+.ths .ths-mode-row { justify-content: flex-start; gap: 6px; }
+.ths .ths-mode-row > .select-wrap { height: 27px; }
+.ths .ths-refresh { flex: 0 0 auto; width: 27px; height: 27px; padding: 0; }
+.ths .ths-refresh > svg { opacity: 0.85; }
+.ths .ths-notice { margin-top: 2px; padding-top: 5px; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+
+/* ---------- 每个子页底部的风险提示：一行小字，居中，淡一点 ---------- */
+.ths .ths-foot { padding: 3px 2px 7px; text-align: center; color: #8b93a3; }
+
+/* ---------- 「表情联动」里来提醒的那几行：一行放名字和表情，下一行「气泡」和颜色下拉（两个下拉上下对齐）。
+   三个控件挤在一行的话菜单里放不下，名字会被截成“建议…” ---------- */
+.ths-face { display: flex; flex-direction: column; }
+.ths .ths-tone-label { flex: 0 0 auto; font-size: 10.5px; color: #9ca3af; }
+.ths .ths-tone-pick { flex: 0 0 auto; width: 96px; }
+
+/* ---------- 换手率门槛的步进器：换手率门槛 [− 15 +] %，下面一行说明 ---------- */
+.ths-step-wrap { display: flex; flex-direction: column; }
+.ths .ths-turnover { flex: 0 0 auto; width: 92px; }
+
+/* ---------- AI 解读：行情卡片上名字旁的小「AI」标记（有没看过的解读是黄的，正在解读是蓝的），卡片下面的解读块 ---------- */
+.ths-ai { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; font-size: 9.8px; font-weight: 600; line-height: 1.6; color: #c8f538;
+  background: rgba(200, 245, 56, 0.14); border: 1px solid rgba(200, 245, 56, 0.3); }
+.ths-ai-think { color: #93c5fd; background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.32); }
+.ths .ths-ai-text { white-space: pre-line; }
+.ths .ths-ai-form { display: flex; flex-direction: column; gap: 5px; }
+.ths .ths-ai-form > .setting-row > .ths-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
+/* ---------- 规则：方向是一排色点标签（--c 是这个方向的颜色；选中的那个用它填满，多了自己换行）。
+   下面一行是「+ 新方向」「编辑」，点开是小表单：名字、十个颜色里点一个。
+   再下面是"成立后 [− 3 +] 个交易日内都算"。数字框里的上下箭头藏掉，加减用两头的按钮 ---------- */
+.ths-sides { display: flex; flex-wrap: wrap; gap: 5px; }
+.ths-chip { display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 9px 0 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: #dce1ea; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease; }
+.ths-chip:hover { border-color: rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.08); }
+.ths-chip.is-on, .ths-chip.is-on:hover { background: var(--c); border-color: var(--c); color: #14161a; }
+.ths-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.ths-chip.is-on .ths-dot { background: #14161a; box-shadow: none; }
+.ths .ths-side-form { display: flex; flex-direction: column; gap: 5px; }
+.ths .ths-side-form .setting-row > .ths-input { flex: 1 1 auto; width: auto; min-width: 0; }
+.ths .ths-side-form .ths-color-row { align-items: flex-start; }
+.ths .ths-side-form .ths-color-row > .setting-label { flex: 0 0 auto; }     /* “颜色”两个字不被十个色点挤成“颜…” */
+.ths .ths-side-form .ths-color-row > .ths-swatches { flex: 1 1 auto; min-width: 0; }
+.ths-swatches { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0; }
+.ths-swatch { width: 19px; height: 19px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); box-shadow: inset 0 0 0 2px rgba(20, 22, 26, 0.5); cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
+.ths-swatch:hover { transform: scale(1.12); }
+.ths-swatch.is-on { border-color: #f3f4f6; }
+.ths .ths-valid-row { justify-content: flex-start; gap: 6px; }
+.ths .ths-valid { flex: 0 0 auto; width: 104px; }
+.ths input.ths-days::-webkit-inner-spin-button, .ths input.ths-days::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ths input.ths-days { -moz-appearance: textfield; appearance: textfield; }
+
+/* ---------- 六个子页按钮（KuroCat 自带的只到四格）、滑条右边的档位、表情那一行的下拉框、
+   「提醒」里分钟的小步进器 ---------- */
+.ths .seg-control.seg-6 { display: grid; width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ths .seg-control.seg-6 > .seg-btn { padding-left: 2px; padding-right: 2px; }
+.ths-value { flex: 0 0 auto; padding: 1.5px 6px; border-radius: 5px; background: rgba(200, 245, 56, 0.16); color: #c8f538; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ths .menu-card > .scale-slider-wrap { gap: 4px; }                  /* 滑条卡片：名字和档位一行，下面是滑条、两头的刻度、一句说明 */
+.ths .menu-card > .scale-slider-wrap > .scale-slider { margin: 2px 0 0; }
+.ths .ths-pick { flex: 0 0 auto; width: 96px; }
+.ths .ths-minutes { flex: 0 0 auto; width: 92px; }                  /* 开盘前 [− 10 +] 分钟，09:20 说一段 */
+.ths .ths-valid-row > .setting-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 行情卡片下面的「信号历史」：四个时段按钮占满一行；一条提醒两行（几点、哪一档、是不是盘中未确认 / 哪条信号）；
+   最下面是「最新的」「更早的」。指标信号是蓝的，大跌是绿的（红涨绿跌） ---------- */
+.ths .seg-control.ths-range { display: grid; width: 100%; max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ths .seg-control.ths-range > .seg-btn { padding-left: 2px; padding-right: 2px; }
+.ths .ths-hbtn { display: flex; justify-content: flex-end; }       /* 卡片上的「信号历史」：靠右的小按钮，不占一整行 */
+.ths-hist { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; padding-top: 5px; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+.ths-hrow { padding: 3px 0; border-top: 1px dashed rgba(255, 255, 255, 0.06); }
+.ths-hhead { display: flex; align-items: center; gap: 5px; }
+.ths-htime { flex: 1 1 auto; min-width: 0; font-size: 10.3px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.ths-hstage { flex: 0 0 auto; font-size: 10px; color: #9ca3af; }
+.ths-htext { margin-top: 1px; font-size: 10.8px; line-height: 1.45; color: #dce1ea; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+/* 指标信号是蓝的，大跌是绿的（红涨绿跌）。自定义方向的标签颜色跟着设置走（页面按颜色写成具体的值） */
+.ths .ths-htag, .ths .ths-htag:hover { cursor: default; filter: none; }
+.ths-state-event { color: #93c5fd; background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.32); }
+.ths-state-drop { color: #4ade80; background: rgba(74, 222, 128, 0.11); border-color: rgba(74, 222, 128, 0.32); }
+.ths-err-text { color: #ff98a0; }
+.ths .ths-pinned { border-color: rgba(200, 245, 56, 0.4); color: #c8f538; }       /* 行情卡片上已经置顶的：按钮亮着 */
+
+/* ---------- 模拟持仓：「自选」页顶上的板块。资产概况两列，持仓表六列（一行两行字：数和它配对的那个），
+   交易面板左边表单右边五档，挂单成交一条两行 ---------- */
+.ths-pf { display: flex; flex-direction: column; gap: 5px; }
+.ths-pf-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.ths-pf-acts:empty { display: none; }
+.ths-pf-asset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+.ths-asset { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.ths-asset > span:first-child { flex: 0 0 auto; font-size: 10.5px; color: #9ca3af; }
+.ths-asset > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.ths-asset.ths-wide { grid-column: 1 / -1; }
+.ths-pt { display: flex; flex-direction: column; }
+.ths-ptr { display: grid; grid-template-columns: minmax(46px, 1.06fr) repeat(5, minmax(0, 1fr)); gap: 0 3px; padding: 2.5px 0; border-top: 1px dashed rgba(255, 255, 255, 0.06); }
+.ths-ptr:first-child { padding-top: 0; border-top: none; }
+.ths-ptr[onclick] { cursor: pointer; }
+.ths-ptr[onclick]:hover { background: rgba(255, 255, 255, 0.045); }
+.ths-ptr .ths-pc span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ths-pc { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.35; }
+.ths-pc > span:first-child { font-size: 11px; font-weight: 600; color: #e8ebf1; font-variant-numeric: tabular-nums; }
+.ths-pc > span + span { font-size: 9.6px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.ths-pc > span.ths-muted { font-size: 9.6px; }
+.ths-pthead { border-top: none !important; }
+.ths-pthead .ths-pc, .ths-pthead .ths-pc > span { font-size: 9.4px; font-weight: 500; color: #8b93a3; line-height: 1.25; white-space: normal; overflow: visible; }
+.ths-pfirst { align-items: flex-start; }
+.ths-pfirst .ths-pname { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.2px; font-weight: 600; color: #f3f4f6; }
+.ths-pfirst .ths-pcode { font-size: 9.3px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+/* 赚了的持仓整行红、亏了的整行绿：名称、代码、两行数都跟着这一只的总盈亏走（平的不上色） */
+.ths-ptr.ths-up .ths-pc > span, .ths-ptr.ths-up .ths-pname, .ths-ptr.ths-up .ths-pcode { color: #ff6b6b; }
+.ths-ptr.ths-down .ths-pc > span, .ths-ptr.ths-down .ths-pname, .ths-ptr.ths-down .ths-pcode { color: #4ade80; }
+.ths-pfq { display: flex; align-items: baseline; gap: 6px; min-height: 16px; }
+.ths-pfq-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.8px; font-weight: 600; color: #e8ebf1; }
+.ths-pfq-price { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ths-pfq-pct { flex: 0 0 auto; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ths-pf-panel { display: flex; flex-direction: column; gap: 4px; padding-top: 5px; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+.ths-pf-tabs > .seg-control { flex: 0 0 auto; }
+.ths-pf-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px 7px; align-items: start; }
+.ths-pf-form { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ths-pf-form .setting-row, .ths-pf-entry .setting-row { margin: 0; }
+.ths-pf-form .setting-label, .ths-pf-entry .setting-label { flex: 0 0 auto; }
+.ths-pf-form .ths-input, .ths-pf-entry .ths-input { flex: 1 1 auto; width: auto; min-width: 0; }
+.ths-unit { flex: 0 0 auto; font-size: 10.5px; color: #9ca3af; }
+.ths-pf-can { min-height: 15px; }
+.ths-pf-parts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.ths-pf-num { display: flex; flex-direction: column; gap: 1px; }
+.ths-pf-pair { display: flex; justify-content: space-between; gap: 6px; }
+.ths-pf-submit { width: 100%; }
+.ths-pf-entry { display: flex; flex-direction: column; gap: 4px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+.ths-pf-entry input[type="date"] { color-scheme: dark; }
+.ths-book { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ths-bkhead { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding-bottom: 1px; font-size: 9.4px; color: #8b93a3; }
+.ths-bktime { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ths-bk { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: baseline; gap: 4px; padding: 0 3px; border: none; border-radius: 4px; background: transparent; color: #e8ebf1; font-family: inherit; font-size: 10.5px; line-height: 1.5; text-align: right; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ths-bk:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+.ths-bk:disabled { color: #9ca3af; cursor: default; }
+.ths-bkl { text-align: left; color: #9ca3af; font-size: 9.5px; }
+.ths-bkp { min-width: 0; }
+.ths-bkv { color: #9ca3af; font-size: 9.5px; }
+.ths-subhead { font-size: 10.5px; font-weight: 600; color: #9ca3af; }
+.ths-pf-list { display: flex; flex-direction: column; gap: 3px; }
+.ths-pf-row { padding: 2.5px 0 1px; border-top: 1px dashed rgba(255, 255, 255, 0.07); }
+.ths-pf-row:first-child { border-top: none; }
+.ths-pf-line { display: flex; align-items: baseline; gap: 5px; font-size: 11px; color: #dce1ea; }
+.ths-pf-side { flex: 0 0 auto; font-size: 10px; font-weight: 700; }
+.ths-pf-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ths-pf-line .sub-action-btn { flex: 0 0 auto; padding: 2px 6px; font-size: 10px; }
+.ths-pf-ai:empty { display: none; }
+.ths-pf-foot { display: flex; flex-direction: column; gap: 3px; }
+.ths-pf-foot .sub-action-btn { align-self: flex-end; }
+
+/* ---------- 「设置」页 AI 卡片：总开关下面的三个分开关（信号、指标、持仓） ---------- */
+.ths-feeds { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.ths-feeds-label { flex: 0 0 auto; font-size: 10.5px; color: #9ca3af; }
+.ths-feeds-off .sub-action-btn { opacity: 0.45; }
+
+/* ---------- 行情页的表头：[列表] [多股] 在左，排序按钮在右（点一下换一种：自选顺序 → 涨幅从高到低 → 涨幅从低到高）；
+   多股同列一排两格，每格从上到下：名字和方向标签、代码、现价和涨跌点数、涨幅、分时图 ---------- */
+.ths-qhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ths .ths-sort { max-width: 158px; overflow: hidden; text-overflow: ellipsis; }
+.ths-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.ths-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 7px 8px 5px; cursor: pointer; }
+.ths-tile:hover { filter: brightness(1.12); }
+.ths-tile:focus-visible { outline: 2px solid rgba(200, 245, 56, 0.7); outline-offset: 1px; }
+.ths-thead { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+.ths-tname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; color: #f3f4f6; }
+.ths-tcode { font-size: 9.5px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.ths-tquote { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 2px; }
+.ths-tprice { font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: #f3f4f6; }
+.ths-tchg { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; color: #cbd5e1; }
+.ths-tpct { font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #cbd5e1; }
+.ths-chart { display: block; width: 100%; height: auto; margin-top: 3px; border-radius: 5px; background: rgba(255, 255, 255, 0.035); }
+.ths-chart-blank { display: flex; align-items: center; justify-content: center; height: 44px; font-size: 10px; color: #9ca3af; }

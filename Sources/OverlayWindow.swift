@@ -299,9 +299,9 @@ final class CatCanvasView: NSView {
     var onLayoutDidChange: (() -> Void)?
     var hitTestInteractivePlugin: ((NSPoint) -> Bool)?
 
-    /// Extra transparent space reserved above the cat canvas, so the hourly
-    /// toast pill (60pt above the head) never gets clipped by the view bounds.
-    static let contentTopInset: CGFloat = 64
+    /// Extra transparent space reserved above the cat canvas, so the hourly toast pill
+    /// and the stacked stock signal bubbles (up to 4, two lines each) never get clipped.
+    static let contentTopInset: CGFloat = 160
 
     private var lastHoverCanvasPt: CGPoint?
     private var isDragging = false
@@ -332,6 +332,17 @@ final class CatCanvasView: NSView {
     private let toastFadeOut: Double = 0.4
     var toastActive: Bool { toastText != nil }
     var forceClickThroughForModal = false
+
+    // MARK: - Stock signal bubbles (from the local stock engine bridge)
+    private struct StockBubble {
+        let session: String
+        var text: String
+        var source: String
+        var tone: String
+        var expiresAt: CFTimeInterval
+    }
+    private var stockBubbles: [StockBubble] = []
+    var hasStockBubbles: Bool { !stockBubbles.isEmpty }
 
     var isDraggingOrResizing: Bool { isDragging || isRotating || activeResizeCorner >= 0 }
 
@@ -413,6 +424,7 @@ final class CatCanvasView: NSView {
                 if toastActive, let text = toastText {
                     drawToastPill(in: ctx, text: text, alpha: toastProgress)
                 }
+                drawStockBubbles(in: ctx)
                 lastDrawnPose = currentPose
                 if usePluginAlpha { ctx.endTransparencyLayer() }
                 ctx.restoreGState()
@@ -430,6 +442,7 @@ final class CatCanvasView: NSView {
         if toastActive, let text = toastText {
             drawToastPill(in: ctx, text: text, alpha: toastProgress)
         }
+        drawStockBubbles(in: ctx)
         lastDrawnPose = currentPose
         if usePluginAlpha { ctx.endTransparencyLayer() }
         ctx.restoreGState()
@@ -909,6 +922,131 @@ final class CatCanvasView: NSView {
             return false
         }
         return true
+    }
+
+    // MARK: - Stock bubbles API (driven by the local stock engine via StockBridgeServer)
+
+    func applyStockBubble(session: String, text: String, source: String, tone: String, ttlMs: Double) {
+        let key = session.isEmpty ? UUID().uuidString : session
+        if text.isEmpty {
+            stockBubbles.removeAll { $0.session == key }
+        } else {
+            let seconds = ttlMs > 0 ? ttlMs / 1000.0 : 8.0
+            let ttl = max(1.0, min(600.0, seconds))
+            let bubble = StockBubble(session: key, text: text, source: source, tone: tone,
+                                     expiresAt: CACurrentMediaTime() + ttl)
+            if let idx = stockBubbles.firstIndex(where: { $0.session == key }) {
+                stockBubbles[idx] = bubble
+            } else {
+                stockBubbles.append(bubble)
+                if stockBubbles.count > 4 { stockBubbles.removeFirst(stockBubbles.count - 4) }
+            }
+        }
+        onUserInteraction?()
+        needsDisplay = true
+    }
+
+    @discardableResult
+    func tickStockBubbles(now: CFTimeInterval = CACurrentMediaTime()) -> Bool {
+        guard !stockBubbles.isEmpty else { return false }
+        let before = stockBubbles.count
+        stockBubbles.removeAll { $0.expiresAt <= now }
+        if stockBubbles.count != before { needsDisplay = true }
+        return !stockBubbles.isEmpty
+    }
+
+    private func stockToneColor(_ tone: String) -> NSColor {
+        switch tone {
+        case "error":
+            return NSColor(calibratedRed: 1.00, green: 0.42, blue: 0.45, alpha: 0.85)
+        case "done":
+            return NSColor(calibratedRed: 0.29, green: 0.87, blue: 0.50, alpha: 0.85)
+        case "waiting":
+            return NSColor(calibratedRed: 0.99, green: 0.75, blue: 0.14, alpha: 0.85)
+        case "thinking":
+            return NSColor(calibratedRed: 0.58, green: 0.77, blue: 0.99, alpha: 0.85)
+        default:
+            return NSColor(calibratedWhite: 0.62, alpha: 0.55)
+        }
+    }
+
+    private func drawStockBubbles(in ctx: CGContext) {
+        guard !stockBubbles.isEmpty else { return }
+        let skin = CatSettings.shared.activeSkin
+        let headCenter = CatRenderer.headPosition(physics, skin: skin)
+        let headScale = skin.shape.headScale
+        let headTopY = headCenter.y - 38.0 * headScale
+        let canvasW = CatPhysics.canvasSize.width
+        let maxTextWidth = canvasW - 44
+        let tagFont = NSFont.systemFont(ofSize: 9.5, weight: .bold)
+        let textFont = NSFont.systemFont(ofSize: 12.5, weight: .semibold)
+
+        struct Pill {
+            let rect: CGRect
+            let content: NSAttributedString
+            let size: CGSize
+            let color: NSColor
+        }
+        var pills: [Pill] = []
+        var cursorBottom = headTopY - 46
+        for bubble in stockBubbles {
+            let content = NSMutableAttributedString()
+            if !bubble.source.isEmpty {
+                content.append(NSAttributedString(string: bubble.source + "  ", attributes: [
+                    .font: tagFont,
+                    .foregroundColor: NSColor(calibratedRed: 0.784, green: 0.961, blue: 0.220, alpha: 0.95)
+                ]))
+            }
+            content.append(NSAttributedString(string: bubble.text, attributes: [
+                .font: textFont,
+                .foregroundColor: NSColor.white
+            ]))
+            let para = NSMutableParagraphStyle()
+            para.lineBreakMode = .byWordWrapping
+            para.lineSpacing = 1.0
+            content.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: content.length))
+
+            let measured = content.boundingRect(with: CGSize(width: maxTextWidth, height: 80),
+                                                options: [.usesLineFragmentOrigin, .usesFontLeading])
+            let textW = ceil(min(maxTextWidth, max(40, measured.width)))
+            let textH = ceil(min(46, max(14, measured.height)))
+            let pillW = textW + 20
+            let pillH = textH + 9
+            let x = max(5, min(canvasW - pillW - 5, headCenter.x - pillW / 2))
+            let rect = CGRect(x: x, y: cursorBottom - pillH, width: pillW, height: pillH)
+            cursorBottom = rect.minY - 4
+            pills.append(Pill(rect: rect, content: content, size: CGSize(width: textW, height: textH),
+                              color: stockToneColor(bubble.tone)))
+        }
+
+        ctx.saveGState()
+        for pill in pills {
+            let radius = min(9, pill.rect.height / 2)
+            let path = CGPath(roundedRect: pill.rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+            ctx.saveGState()
+            ctx.setShadow(offset: CGSize(width: 0, height: -1.5), blur: 6,
+                          color: NSColor.black.withAlphaComponent(0.38).cgColor)
+            ctx.setFillColor(NSColor(calibratedWhite: 0.075, alpha: 0.92).cgColor)
+            ctx.addPath(path)
+            ctx.fillPath()
+            ctx.restoreGState()
+
+            ctx.setStrokeColor(pill.color.cgColor)
+            ctx.setLineWidth(1.15)
+            ctx.addPath(CGPath(roundedRect: pill.rect.insetBy(dx: 0.6, dy: 0.6),
+                               cornerWidth: max(1, radius - 0.6), cornerHeight: max(1, radius - 0.6), transform: nil))
+            ctx.strokePath()
+
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+            let textRect = CGRect(x: pill.rect.minX + 10,
+                                  y: pill.rect.minY + (pill.rect.height - pill.size.height) / 2,
+                                  width: pill.size.width + 1,
+                                  height: pill.size.height + 2)
+            pill.content.draw(with: textRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        ctx.restoreGState()
     }
 
     private func drawToastPill(in ctx: CGContext, text: String, alpha: CGFloat) {

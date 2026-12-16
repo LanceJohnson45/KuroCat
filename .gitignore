@@ -18,3 +18,9 @@ __pycache__/
 # Local domestic static deployment tarballs (built by scripts/homepage/pack-domestic.sh)
 dist/
 Thumbs.db
+
+# macOS stock engine local state / packaging (see STOCKS.md)
+stocks/.venv/
+stocks/data/
+stocks/bin/
+stocks/tests/__pycache__/

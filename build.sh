@@ -19,6 +19,14 @@ done
 
 cp "$ROOT/Resources/AppIcon.icns" "$RES_DIR/AppIcon.icns"
 
+# Headless stock engine + web panel assets (Python; runs as a local sidecar).
+if [ -d "$ROOT/stocks" ]; then
+    rm -rf "$RES_DIR/stocks"
+    mkdir -p "$RES_DIR/stocks"
+    rsync -a --exclude '.venv' --exclude '__pycache__' --exclude 'data' \
+        --exclude '*.pyc' --exclude '.DS_Store' "$ROOT/stocks"/ "$RES_DIR/stocks/"
+fi
+
 SWIFT_SOURCES=(
     "$ROOT/Sources/KeyMap.swift"
     "$ROOT/Sources/InputEngine.swift"
@@ -27,6 +35,9 @@ SWIFT_SOURCES=(
     "$ROOT/Sources/AssetDrop.swift"
     "$ROOT/Sources/PluginManager.swift"
     "$ROOT/Sources/PluginHost.swift"
+    "$ROOT/Sources/StockBridge.swift"
+    "$ROOT/Sources/StockEngine.swift"
+    "$ROOT/Sources/StockPanel.swift"
     "$ROOT/Sources/BeagleAtlas.swift"
     "$ROOT/Sources/CatRenderer.swift"
     "$ROOT/Sources/KeySound.swift"
