@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KuroChibi · 分层 Q 版人形桌宠原型</title>
+  <style>
+    :root {
+      --bg: #FBF7F0;
+      --surface: #FFFFFF;
+      --surface-soft: #F4EFE5;
+      --ink: #23201C;
+      --ink-muted: #6C655B;
+      --border: #E5DEC9;
+      --accent: #F4B926;
+      --accent-ink: #3D2B00;
+      --accent-soft: #FFF5D6;
+      --blue: #5E97E2;
+      --radius-lg: 22px;
+      --radius-pill: 999px;
+      --shadow: 0 14px 36px rgba(45, 36, 20, 0.08), 0 2px 6px rgba(45, 36, 20, 0.04);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px 28px;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(255, 226, 138, 0.24), transparent 46%),
+        radial-gradient(circle at 84% 88%, rgba(126, 180, 245, 0.16), transparent 48%);
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 0 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand .subtitle {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bg-switch {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      gap: 2px;
+    }
+
+    .bg-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .bg-switch button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(35, 32, 28, 0.1);
+    }
+
+    /* Stage */
+    .stage-card {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stage-card[data-backdrop="light"] {
+      background: radial-gradient(circle at 50% 36%, #FFFDF9 0%, #F8F2E6 100%);
+    }
+
+    .stage-card[data-backdrop="checker"] {
+      background-color: #EFECE5;
+      background-image:
+        linear-gradient(45deg, #DED9CE 25%, transparent 25%),
+        linear-gradient(-45deg, #DED9CE 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #DED9CE 75%),
+        linear-gradient(-45deg, transparent 75%, #DED9CE 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .stage-card[data-backdrop="dark"] {
+      background: radial-gradient(circle at 50% 35%, #232734 0%, #151720 100%);
+      border-color: #2C3142;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      max-width: 450px;
+      aspect-ratio: 360 / 320;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #chibi-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .stage-error {
+      position: absolute;
+      inset: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      color: #9A2B1C;
+      background: rgba(255, 245, 243, 0.94);
+      border: 1px solid #F2B8B0;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .stage-error.visible {
+      display: flex;
+    }
+
+    /* Control Deck */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(45, 36, 20, 0.04);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-label {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink-muted);
+      min-width: 34px;
+      flex: none;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .pill:hover {
+      background: var(--surface-soft);
+      border-color: #D4CBB4;
+    }
+
+    .pill:active {
+      transform: scale(0.96);
+    }
+
+    .pill[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .pill.action {
+      background: #EEF5FF;
+      border-color: #B9D4F8;
+      color: #1F4E8C;
+    }
+
+    .pill.action:hover {
+      background: #DFECFE;
+    }
+
+    .pill:focus-visible,
+    .bg-switch button:focus-visible {
+      outline: 2.5px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    /* Footer status & tip */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 0 4px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .meta-tip {
+      line-height: 1.4;
+    }
+
+    .meta-stats {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 440px) {
+      body {
+        padding: 12px 10px 20px;
+      }
+      .shell {
+        gap: 10px;
+      }
+      .brand h1 {
+        font-size: 16px;
+      }
+      .stage-card {
+        padding: 8px;
+        border-radius: 18px;
+      }
+      .controls {
+        padding: 10px 11px;
+        border-radius: 16px;
+      }
+      .pill {
+        font-size: 12px;
+        padding: 5.5px 10px;
+      }
+      .bg-switch button {
+        font-size: 11.5px;
+        padding: 4.5px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="char-name">加载中…</h1>
+        <span class="subtitle" id="char-subtitle"></span>
+      </div>
+      <div class="bg-switch" role="group" aria-label="背景切换">
+        <button type="button" data-bg="light" aria-pressed="true">暖浅底</button>
+        <button type="button" data-bg="checker" aria-pressed="false">透明格</button>
+        <button type="button" data-bg="dark" aria-pressed="false">暗夜底</button>
+      </div>
+    </header>
+
+    <section class="stage-card" id="stage-card" data-backdrop="light" aria-label="桌宠交互舞台">
+      <div class="stage-wrap">
+        <canvas id="chibi-canvas" width="720" height="640" aria-label="Q版分层桌宠画布"></canvas>
+      </div>
+      <div class="stage-error" id="stage-error" role="alert"></div>
+    </section>
+
+    <section class="controls" aria-label="桌宠控制栏">
+      <div class="control-row">
+        <span class="row-label">表情</span>
+        <div class="pill-group" id="expr-pills"></div>
+      </div>
+      <div class="control-row">
+        <span class="row-label">互动</span>
+        <div class="pill-group" id="action-pills">
+          <button type="button" class="pill action" id="btn-demo-type">模拟打字</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="meta-bar">
+      <span class="meta-tip">敲击键盘 · 移动鼠标 · 摸摸头 · 快速晃动触发蚊香眼</span>
+      <span class="meta-stats" id="perf-stats">kuro-chibi v1 · -- FPS · -- ms</span>
+    </footer>
+  </main>
+
+  <script src="./chibi-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('chibi-canvas');
+      const stageCard = document.getElementById('stage-card');
+      const stageError = document.getElementById('stage-error');
+      const charNameEl = document.getElementById('char-name');
+      const charSubEl = document.getElementById('char-subtitle');
+      const exprPillsEl = document.getElementById('expr-pills');
+      const actionPillsEl = document.getElementById('action-pills');
+      const btnDemoType = document.getElementById('btn-demo-type');
+      const perfStatsEl = document.getElementById('perf-stats');
+      const bgButtons = Array.from(document.querySelectorAll('.bg-switch button'));
+
+      // Backdrop toggle
+      function setBackdrop(mode) {
+        stageCard.setAttribute('data-backdrop', mode);
+        bgButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.bg === mode));
+        });
+      }
+      bgButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setBackdrop(btn.dataset.bg));
+      });
+
+      const engine = new window.KuroChibiEngine(canvas, {
+        onStateChange: syncControlStates,
+      });
+      // Expose engine & backdrop helper for debugging & automated verification
+      window.__chibiEngine = engine;
+      window.__setBackdrop = setBackdrop;
+
+      function syncControlStates() {
+        const lock = engine.getExpressionLock();
+        exprPillsEl.querySelectorAll('button[data-expr]').forEach((btn) => {
+          const val = btn.dataset.expr;
+          const active = (val === 'auto' && lock === null) || (val !== 'auto' && lock === val);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        const accMap = new Map(engine.getAccessories().map((a) => [a.id, a.enabled]));
+        actionPillsEl.querySelectorAll('button[data-acc]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(Boolean(accMap.get(btn.dataset.acc))));
+        });
+      }
+
+      function buildDynamicControls() {
+        const rig = engine.getRig();
+        charNameEl.textContent = rig.name || rig.id;
+        charSubEl.textContent = rig.subtitle || `format: ${rig.format} v${rig.formatVersion}`;
+
+        // Expression pills (Auto + all rig.expressions)
+        exprPillsEl.innerHTML = '';
+        const autoBtn = document.createElement('button');
+        autoBtn.type = 'button';
+        autoBtn.className = 'pill';
+        autoBtn.dataset.expr = 'auto';
+        autoBtn.textContent = '自动';
+        autoBtn.setAttribute('aria-pressed', 'true');
+        autoBtn.addEventListener('click', () => engine.setExpressionLock(null));
+        exprPillsEl.appendChild(autoBtn);
+
+        engine.getExpressions().forEach(({ id, label }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill';
+          btn.dataset.expr = id;
+          btn.textContent = label;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.addEventListener('click', () => {
+            if (engine.getExpressionLock() === id) {
+              engine.setExpressionLock(null);
+            } else {
+              engine.setExpressionLock(id);
+            }
+          });
+          exprPillsEl.appendChild(btn);
+        });
+
+        // Generic accessory toggles rendered dynamically from rig.json
+        engine.getAccessories().forEach((acc) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill';
+          btn.dataset.acc = acc.id;
+          btn.textContent = acc.label || acc.id;
+          btn.setAttribute('aria-pressed', String(acc.enabled));
+          btn.addEventListener('click', () => engine.toggleAccessory(acc.id));
+          actionPillsEl.appendChild(btn);
+        });
+
+        syncControlStates();
+      }
+
+      btnDemoType.addEventListener('click', () => {
+        engine.triggerTypingDemo(2600);
+      });
+
+      // Live telemetry ticker (updates every 400ms, zero layout thrash)
+      setInterval(() => {
+        if (!engine.loaded) return;
+        const st = engine.getStats();
+        const modeTag = st.idleThrottled ? ' · 节能' : '';
+        perfStatsEl.textContent = `kuro-chibi v1 · ${st.fps} FPS · ${st.avgRenderMs.toFixed(2)} ms${modeTag}`;
+      }, 400);
+
+      engine.init().then(() => {
+        buildDynamicControls();
+      }).catch((err) => {
+        console.error(err);
+        charNameEl.textContent = '角色加载失败';
+        stageError.textContent = `无法加载角色包：${err.message}（请通过本地 HTTP 服务打开本页）`;
+        stageError.classList.add('visible');
+      });
+    })();
+  </script>
+</body>
+</html>
