@@ -31,7 +31,7 @@
 
   // Mechanical keyboard layout (4 compact rows inside logical 360x320 space)
   // Positioned cleanly in lower-left/center while mouse sits on lower-right.
-  const KB_GEOM = {
+  const DEFAULT_KB_GEOM = {
     x: 42,
     y: 238,
     w: 192,
@@ -40,7 +40,7 @@
     depth: 7,
   };
 
-  const MOUSE_GEOM = {
+  const DEFAULT_MOUSE_GEOM = {
     cx: 266,
     cy: 263,
     rx: 25,
@@ -106,28 +106,28 @@
     ],
   ];
 
-  // Precompute keycap rectangles once at module load (zero per-frame allocation)
-  const PRECOMPUTED_KEYS = [];
-  const CODE_TO_KEY_INDEX = new Map();
-  (function buildKeycapLayout() {
+  // Build keycap rectangles for any rig's keyboard geometry (called once on init, zero per-frame allocation)
+  function buildKeycapLayout(kb) {
+    const keys = [];
+    const codeToIdx = new Map();
     const padX = 7;
     const padY = 6;
     const gapX = 2.4;
     const gapY = 2.6;
-    const innerW = KB_GEOM.w - padX * 2;
-    const innerH = KB_GEOM.h - padY * 2 - 2;
+    const innerW = kb.w - padX * 2;
+    const innerH = kb.h - padY * 2 - 2;
     const rowH = (innerH - gapY * (KEY_ROWS.length - 1)) / KEY_ROWS.length;
 
     KEY_ROWS.forEach((row, rowIdx) => {
       const totalUnits = row.reduce((sum, k) => sum + k.w, 0);
       const unitW = (innerW - gapX * (row.length - 1)) / totalUnits;
-      let cursorX = KB_GEOM.x + padX;
-      const y = KB_GEOM.y + padY + rowIdx * (rowH + gapY);
+      let cursorX = kb.x + padX;
+      const y = kb.y + padY + rowIdx * (rowH + gapY);
 
       row.forEach((k) => {
         const w = k.w * unitW;
-        const idx = PRECOMPUTED_KEYS.length;
-        PRECOMPUTED_KEYS.push({
+        const idx = keys.length;
+        keys.push({
           idx,
           x: cursorX,
           y,
@@ -139,11 +139,12 @@
           accent: Boolean(k.accent),
           label: k.label,
         });
-        k.codes.forEach((c) => CODE_TO_KEY_INDEX.set(c, idx));
+        k.codes.forEach((c) => codeToIdx.set(c, idx));
         cursorX += w + gapX;
       });
     });
-  })();
+    return { keys, codeToIdx };
+  }
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -224,6 +225,11 @@
 
       this.rig = null;
       this.desk = { ...DEFAULT_DESK };
+      this.kbGeom = { ...DEFAULT_KB_GEOM };
+      this.mouseGeom = { ...DEFAULT_MOUSE_GEOM };
+      const initialLayout = buildKeycapLayout(this.kbGeom);
+      this.keys = initialLayout.keys;
+      this.codeToKeyIndex = initialLayout.codeToIdx;
       this.images = {
         layers: Object.create(null),
         expressions: Object.create(null),
@@ -341,6 +347,11 @@
       }
       this.rig = rig;
       this.desk = { ...DEFAULT_DESK, ...(rig.desk || {}) };
+      this.kbGeom = { ...DEFAULT_KB_GEOM, ...((rig.desk && rig.desk.keyboard) || {}) };
+      this.mouseGeom = { ...DEFAULT_MOUSE_GEOM, ...((rig.desk && rig.desk.mouse) || {}) };
+      const builtLayout = buildKeycapLayout(this.kbGeom);
+      this.keys = builtLayout.keys;
+      this.codeToKeyIndex = builtLayout.codeToIdx;
 
       // Preload all layers, expressions, and accessories in parallel
       const tasks = [];
@@ -487,12 +498,12 @@
     triggerKeyPress(code, label = '') {
       const now = performance.now();
       this._markActive(now);
-      let idx = CODE_TO_KEY_INDEX.get(code);
+      let idx = this.codeToKeyIndex.get(code);
       if (idx === undefined) {
         // Fallback deterministically by code hash
-        idx = Math.abs(String(code || 'A').charCodeAt(0)) % PRECOMPUTED_KEYS.length;
+        idx = Math.abs(String(code || 'A').charCodeAt(0)) % this.keys.length;
       }
-      const key = PRECOMPUTED_KEYS[idx];
+      const key = this.keys[idx];
       this.activeKeyIndices.set(idx, now + 150);
 
       if (key.hand === 'left') {
@@ -1047,17 +1058,18 @@
 
     _drawDesk(ctx, now) {
       const d = this.desk;
-      const kb = KB_GEOM;
+      const kb = this.kbGeom;
+      const mg = this.mouseGeom;
 
       // Soft contact shadows under keyboard and mouse
       ctx.fillStyle = d.shadow;
       roundedRectPath(ctx, kb.x - 4, kb.y + kb.h - 2, kb.w + 8, 13, 8);
       ctx.fill();
 
-      const mx = MOUSE_GEOM.cx + this.springs.mouseX.v * 7.5;
-      const my = MOUSE_GEOM.cy + this.springs.mouseY.v * 4.5;
+      const mx = mg.cx + this.springs.mouseX.v * 7.5;
+      const my = mg.cy + this.springs.mouseY.v * 4.5;
       ctx.beginPath();
-      ctx.ellipse(mx, my + 20, MOUSE_GEOM.rx + 3, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(mx, my + mg.ry - 3, mg.rx + 3, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Mechanical keyboard 3D outer shell (side lip + top body)
@@ -1079,8 +1091,8 @@
       ctx.fill();
 
       // 3D beveled keycaps
-      for (let i = 0; i < PRECOMPUTED_KEYS.length; i++) {
-        const k = PRECOMPUTED_KEYS[i];
+      for (let i = 0; i < this.keys.length; i++) {
+        const k = this.keys[i];
         const pressed = this.activeKeyIndices.has(i);
         const dip = pressed ? 1.8 : 0;
 
@@ -1108,7 +1120,7 @@
 
       // Mouse 3D side base
       ctx.beginPath();
-      ctx.ellipse(0, 4, MOUSE_GEOM.rx, MOUSE_GEOM.ry - 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, mg.rx, mg.ry - 2, 0, 0, Math.PI * 2);
       ctx.fillStyle = d.mouseSide;
       ctx.fill();
       ctx.strokeStyle = d.outline;
@@ -1117,7 +1129,7 @@
 
       // Mouse top shell
       ctx.beginPath();
-      ctx.ellipse(0, 0, MOUSE_GEOM.rx, MOUSE_GEOM.ry - 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, mg.rx, mg.ry - 2, 0, 0, Math.PI * 2);
       ctx.fillStyle = d.mouseTop;
       ctx.fill();
       ctx.stroke();
@@ -1126,24 +1138,24 @@
       if (this.mousePressed) {
         ctx.save();
         ctx.beginPath();
-        ctx.ellipse(0, 0, MOUSE_GEOM.rx - 1, MOUSE_GEOM.ry - 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, mg.rx - 1, mg.ry - 3, 0, 0, Math.PI * 2);
         ctx.clip();
         ctx.fillStyle = d.mouseClick;
-        ctx.fillRect(-MOUSE_GEOM.rx, -MOUSE_GEOM.ry, MOUSE_GEOM.rx, MOUSE_GEOM.ry - 1);
+        ctx.fillRect(-mg.rx, -mg.ry, mg.rx, mg.ry - 1);
         ctx.restore();
       }
 
       // Button divider line & scroll wheel
       ctx.beginPath();
-      ctx.moveTo(-MOUSE_GEOM.rx + 2, -2);
-      ctx.lineTo(MOUSE_GEOM.rx - 2, -2);
-      ctx.moveTo(0, -MOUSE_GEOM.ry + 3);
+      ctx.moveTo(-mg.rx + 2, -2);
+      ctx.lineTo(mg.rx - 2, -2);
+      ctx.moveTo(0, -mg.ry + 3);
       ctx.lineTo(0, -2);
       ctx.strokeStyle = d.outline;
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      roundedRectPath(ctx, -2.6, -13, 5.2, 8.5, 2.5);
+      roundedRectPath(ctx, -2.6, -12, 5.2, 8.0, 2.5);
       ctx.fillStyle = this.mousePressed ? d.accentTop : d.mouseWheel;
       ctx.fill();
       ctx.strokeStyle = d.outline;
@@ -1189,8 +1201,8 @@
       const age = (now - this.lastKeyTime) / 680;
       if (age >= 1) return;
       const alpha = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-      const bx = this.lastKeySide === 'left' ? 76 : 212;
-      const by = 224 - age * 14;
+      const bx = this.lastKeySide === 'left' ? this.kbGeom.x + 36 : this.kbGeom.x + this.kbGeom.w - 22;
+      const by = this.kbGeom.y - 12 - age * 14;
       const text = this.lastKeyLabel;
 
       ctx.save();
