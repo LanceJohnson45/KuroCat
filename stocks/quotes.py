@@ -113,6 +113,20 @@ def limit_ratio(symbol, name=""):
     return 0.10
 
 
+def price_decimals(symbol):
+    """交易价格的最小变动单位有几位小数：股票、指数到分（2 位）；ETF、LOF、封闭式基金等基金类到厘（3 位）。
+    沪市基金 5 开头（50/51/52/56/58 等 ETF、501/502/506/508 等 LOF）和 18 开头的封闭式基金；
+    深市基金 15/16/18 开头（159 ETF、16x LOF、15x/18x 封闭式基金）。"""
+    if not isinstance(symbol, str) or len(symbol) != 8 or symbol[:2] not in ("sh", "sz"):
+        return 2
+    code = symbol[2:]
+    if symbol.startswith("sh") and (code.startswith("5") or code.startswith("18")):
+        return 3
+    if symbol.startswith("sz") and code.startswith(("15", "16", "18")):
+        return 3
+    return 2
+
+
 def limit_prices(symbol, name, prev_close):
     """按昨收算今天的涨停价、跌停价，四舍五入到分（基金这类三位小数的到厘）。算不出来（没有昨收）就是 (None, None)。"""
     if not isinstance(prev_close, (int, float)) or not prev_close > 0:

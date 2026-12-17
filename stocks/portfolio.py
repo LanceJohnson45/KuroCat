@@ -46,6 +46,11 @@ def _yuan(x):
     return "%.2f" % x
 
 
+def _price(x, decimals=2):
+    """价格按这只的位数写：股票两位，ETF/基金三位。"""
+    return ("%." + str(decimals) + "f") % x
+
+
 def _fresh(capital):
     return {"capital": float(capital), "cash": float(capital), "positions": {}, "orders": [], "trades": [],
             "today": {"day": "", "trades": {}}}
@@ -209,17 +214,20 @@ class Portfolio:
 
     # ---------- 下单、撤单、登记、重置 ----------
     @staticmethod
-    def _check(symbol, price, shares):
+    def _check(symbol, price, shares, decimals=2):
         if not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol):
             raise ValueError("股票代码不对，要像 sh600900、sz000425 这样带市场的代码")
         price, shares = _number(price), _number(shares)
         if price is None or price <= 0:
             raise ValueError("限价要填一个正数")
-        if abs(price * 100 - round(price * 100)) > 1e-6:
-            raise ValueError("限价最多写到分（两位小数）")
+        unit = 10 ** decimals
+        if abs(price * unit - round(price * unit)) > 1e-6:
+            if decimals == 3:
+                raise ValueError("价格最多写到厘（三位小数，ETF、基金价格到厘）")
+            raise ValueError("价格最多写到分（两位小数）")
         if shares is None or shares <= 0 or shares != int(shares):
             raise ValueError("数量要填整数的股数")
-        return round(price + 1e-9, 2), int(shares)
+        return round(price + 1e-9, decimals), int(shares)
 
     def place(self, symbol, side, price, shares, quote, now=None):
         """下一张限价单。不合规矩的抛 ValueError（页面上原样显示）。quote 是这只最新的报价（看名字、涨跌停价）。
@@ -229,12 +237,13 @@ class Portfolio:
             raise ValueError("没有这种买卖")
         if quotes.is_index(symbol):
             raise ValueError("指数不能买卖，模拟交易只做股票和 ETF")
-        price, shares = self._check(symbol, price, shares)
+        decimals = quotes.price_decimals(symbol)
+        price, shares = self._check(symbol, price, shares, decimals)
         if quote is None or not _number(quote.price):
             raise ValueError("取不到这只的行情，先在代码框里回车查一下")
         up, down = quotes.limits(quote)
         if up and down and not down - 1e-9 <= price <= up + 1e-9:
-            raise ValueError("限价要在今天的跌停价 %s 和涨停价 %s 之间" % (_yuan(down), _yuan(up)))
+            raise ValueError("限价要在今天的跌停价 %s 和涨停价 %s 之间" % (_price(down, decimals), _price(up, decimals)))
         name = quote.name or symbol
         with self.lock:
             self._roll(now)
@@ -255,7 +264,7 @@ class Portfolio:
             self.data["orders"].append(order)
             self._save()
             self._watch(symbol, name)
-        self.log("模拟挂单：%s %s %s × %d 股，等到了价成交。" % ("买入" if side == "buy" else "卖出", name, _yuan(price), shares))
+        self.log("模拟挂单：%s %s %s × %d 股，等到了价成交。" % ("买入" if side == "buy" else "卖出", name, _price(price, decimals), shares))
         return order
 
     def _watch(self, symbol, name):
@@ -270,7 +279,8 @@ class Portfolio:
                 if order.get("id") == oid:
                     self.data["orders"].remove(order)
                     self._save()
-                    self.log("撤单：%s %s %s × %d 股。" % ("买入" if order["side"] == "buy" else "卖出", order["name"], _yuan(order["price"]), order["shares"]))
+                    self.log("撤单：%s %s %s × %d 股。" % ("买入" if order["side"] == "buy" else "卖出", order["name"],
+                                                          _price(order["price"], quotes.price_decimals(order["symbol"])), order["shares"]))
                     return order
         raise ValueError("这张单子不在了（可能已经成交，或者已经撤了）")
 
@@ -280,7 +290,7 @@ class Portfolio:
         now = now or dt.datetime.now()
         if quotes.is_index(symbol):
             raise ValueError("指数不能买卖，模拟交易只做股票和 ETF")
-        price, shares = self._check(symbol, price, shares)
+        price, shares = self._check(symbol, price, shares, quotes.price_decimals(symbol))
         if shares % LOT:
             raise ValueError("股数要 100 股的整数倍")
         day = str(day or "")

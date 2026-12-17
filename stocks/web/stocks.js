@@ -912,7 +912,7 @@
       const held = p.available < p.shares, why = held ? '（今天买的明天才能卖，或者有卖出挂单占着）' : '';
       rows.push(el('div', { class: 'ths-ptr' + colored(p.pnl), role: 'row', title: p.name + '（' + p.symbol.slice(2) + '）：点一下，卖出页签切到这只', onclick: () => pfPick(p) },
         el('div', { class: 'ths-pc ths-pfirst', role: 'cell' }, el('span', { class: 'ths-pname', text: p.name }), el('span', { class: 'ths-pcode', text: p.symbol.slice(2) })),
-        cell(yuan(p.cost), priceText(p.price), '成本 ' + yuan(p.cost) + '，现价 ' + priceText(p.price) + '（' + pctText(p.pct) + '）'),
+        cell(priceText(p.cost), priceText(p.price), '成本 ' + priceText(p.cost) + '，现价 ' + priceText(p.price) + '（' + pctText(p.pct) + '）'),
         cell(String(p.shares), (held ? '可' : '') + String(p.available), '持仓 ' + p.shares + ' 股，现在能卖 ' + p.available + ' 股' + why),
         cell(tight(p.market), '', '市值 ' + yuan(p.market) + ' 元'),
         cell(tightSign(p.pnl), pctText(p.pnlPct), '盈亏 ' + signed(p.pnl) + ' 元（' + pctText(p.pnlPct) + '）'),
@@ -930,7 +930,7 @@
       for (const o of P.orders) {
         out.push(el('div', { class: 'ths-pf-row' },
           el('div', { class: 'ths-pf-line' }, side(o.side), el('span', { class: 'ths-pf-name', text: o.name }),
-            el('span', { text: yuan(o.price) + ' × ' + o.shares + ' 股' }),
+            el('span', { text: priceText(o.price) + ' × ' + o.shares + ' 股' }),
             mini('撤单', () => act(async () => { await api('portfolio/cancel', { id: o.id }); say('撤单了。', 'ok'); }))),
           el('div', { class: 'ths-pf-line ths-tip' }, el('span', { text: when(o.time) + ' 挂的，' + (o.side === 'buy' ? '占着 ' + yuan(o.amount) + ' 元' : '占着 ' + o.shares + ' 股') }))));
       }
@@ -940,7 +940,7 @@
       for (const t of P.trades) {
         out.push(el('div', { class: 'ths-pf-row' },
           el('div', { class: 'ths-pf-line' }, t.kind === 'entry' ? el('span', { class: 'ths-pf-side', text: '登记' }) : side(t.side),
-            el('span', { class: 'ths-pf-name', text: t.name }), el('span', { text: yuan(t.price) + ' × ' + t.shares + ' 股' }),
+            el('span', { class: 'ths-pf-name', text: t.name }), el('span', { text: priceText(t.price) + ' × ' + t.shares + ' 股' }),
             el('span', { class: 'ths-tip', text: t.fee ? '费 ' + yuan(t.fee) : '不收费' })),
           el('div', { class: 'ths-pf-line ths-tip' }, el('span', { text: when(t.time) + (t.kind === 'entry' ? ' 登记的，' + (t.day_bought === today ? '今天买入的' : t.day_bought + ' 买入的') : ' 成交的') }))));
       }
@@ -1023,7 +1023,7 @@
       return act(async () => {                    // 合不合规矩由信号助手那边判（整手、资金够不够、涨跌停价），不像话的原因原样报在这儿
         const o = (await api('portfolio/order', { symbol: U.quote.symbol, side: U.tab, price: U.price.trim(), shares: U.shares.trim() })).order;
         U.shares = '';
-        say('挂上单了：' + (o.side === 'buy' ? '买入 ' : '卖出 ') + o.name + ' ' + yuan(o.price) + ' × ' + o.shares + ' 股，等到了价成交。', 'ok');
+        say('挂上单了：' + (o.side === 'buy' ? '买入 ' : '卖出 ') + o.name + ' ' + priceText(o.price) + ' × ' + o.shares + ' 股，等到了价成交。', 'ok');
       });
     } }, buy ? '买入（模拟）' : '卖出（模拟）');
     parts.numbers = numbers;

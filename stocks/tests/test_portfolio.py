@@ -136,6 +136,28 @@ class PortfolioTests(unittest.TestCase):
             self.place("buy", 10, 100, symbol="600900")
         self.assertEqual(self.pf.data["orders"], [])
 
+    def test_etf_prices_keep_three_decimals(self):
+        """ETF/基金价格到厘（三位小数）：下单、登记成本价都收三位，四位才拒绝；股票仍只能两位；日志和涨跌停提示同样写三位。"""
+        for symbol, expected in (("sh510300", 3), ("sh588000", 3), ("sh501018", 3), ("sz159915", 3),
+                                 ("sz161725", 3), ("sh600900", 2), ("sz300750", 2), ("sh000001", 2)):
+            self.assertEqual(quotes.price_decimals(symbol), expected, symbol)
+        q = Quote(symbol="sh510300", name="沪深300ETF", price=1.234, prev_close=1.230, limit_up=1.353, limit_down=1.107)
+        q.bids, q.asks = [[1.233, 100.0]], [[1.234, 200.0]]
+        order = self.pf.place("sh510300", "buy", 1.234, 1000, q, now=self.now)
+        self.assertEqual((order["price"], order["amount"]), (1.234, 1234.0))
+        self.assertIn("模拟挂单：买入 沪深300ETF 1.234 × 1000 股，等到了价成交。", self.logs)
+        with self.assertRaisesRegex(ValueError, "三位小数"):
+            self.pf.place("sh510300", "buy", 1.2345, 1000, q, now=self.now)
+        with self.assertRaisesRegex(ValueError, "两位小数"):
+            self.place("buy", 10.005, 100)                            # 股票仍只能写到分
+        with self.assertRaisesRegex(ValueError, "跌停价 1.107 和涨停价 1.353"):
+            self.pf.place("sh510300", "buy", 1.500, 100, q, now=self.now)
+        self.pf.cancel(order["id"])
+        self.pf.entry("sh510300", 1.234, 1000, "2026-12-01", q, now=self.now)
+        view = self.v({"sh510300": q})
+        pos = view["positions"][0]
+        self.assertEqual((pos["cost"], pos["price"], pos["market"]), (1.234, 1.234, 1234.0))
+
     def test_limits_from_the_board_when_the_quote_has_none(self):
         """报价里没带涨跌停价的（新浪、东财）：按板块算。创业板 20%。"""
         q = Quote(symbol="sz300750", name="宁德时代", price=206.34, prev_close=206.34)
