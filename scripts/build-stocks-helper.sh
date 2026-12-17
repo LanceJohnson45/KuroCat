@@ -24,6 +24,8 @@ mkdir -p "$OUT_DIR" "$BUILD_DIR"
     --specpath "$BUILD_DIR" \
     --paths "$ROOT/stocks" \
     --collect-submodules numpy \
+    --add-data "$ROOT/stocks/web:web" \
+    --add-data "$ROOT/stocks/config.ini:." \
     "$ROOT/stocks/stockd.py"
 
 chmod +x "$OUT_DIR/stockd"

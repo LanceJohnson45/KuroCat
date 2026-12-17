@@ -291,6 +291,19 @@ def main():
 
     stop = threading.Event()
 
+    def parent_alive():
+        """PyInstaller --onefile 下脚本跑在 bootloader 的子进程里，os.getppid() 是 bootloader 不是 KuroCat，
+        所以直接按 PID 探活（kill(pid, 0)）。"""
+        try:
+            os.kill(args.parent_pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+
     def handle_signal(*_args):
         stop.set()
 
@@ -304,7 +317,7 @@ def main():
         while not stop.wait(1.0):
             if state["quitting"]:
                 break
-            if args.parent_pid and os.getppid() != args.parent_pid:
+            if args.parent_pid and not parent_alive():
                 log("KuroCat 已退出，股票引擎跟着停止。")
                 break
     finally:
